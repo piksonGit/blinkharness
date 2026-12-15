@@ -114,9 +114,11 @@ export function NewApiCard({ perform, write, revision, existing, connected, t }:
           const value = {
             api: 'openai-completions', displayName: t('newTitle'), apiKeyEnv: result.apiKeyEnv,
             baseURL: result.baseURL,
-            models: result.models.map(id => result.responsesModels.includes(id)
-              ? { id, api: 'openai-responses' }
-              : { id }),
+            models: result.models.map(id => ({
+              id,
+              ...result.responsesModels.includes(id) ? { api: 'openai-responses' } : {},
+              ...result.imageInputModels.includes(id) ? { input: ['text', 'image'] } : {},
+            })),
           }
           const outcome = await write(PI_AI_ADAPTER_NS, [
             { op: 'set', path: ['providers', 'dsh-new-api'], value },

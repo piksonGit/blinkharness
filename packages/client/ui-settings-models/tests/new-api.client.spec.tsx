@@ -16,7 +16,8 @@ it('syncs models with a reference and waits for a cashier status before displayi
   const login = 'fixture' as Extract<NewApiAction, { kind: 'buy' }>['login']
   perform.mockResolvedValueOnce({ kind: 'anonymous', origin })
     .mockResolvedValueOnce({ kind: 'account', login, origin, username: 'alice', quota: 10 })
-    .mockResolvedValueOnce({ kind: 'models', apiKeyEnv: 'DSH_NEW_API_TEST', baseURL: origin + '/v1', models: ['demo-chat', 'gpt-6.3-astra'], responsesModels: ['gpt-6.3-astra'] })
+    .mockResolvedValueOnce({ kind: 'models', apiKeyEnv: 'DSH_NEW_API_TEST', baseURL: origin + '/v1', models: ['demo-chat', 'gpt-6.3-astra', 'vision', 'responses-only'],
+      responsesModels: ['gpt-6.3-astra', 'responses-only'], imageInputModels: ['gpt-6.3-astra', 'vision'] })
     .mockResolvedValueOnce({ kind: 'checkout', url: 'https://checkout-demo.airwallex.com/#/test', order: 21 })
     .mockResolvedValueOnce({ kind: 'orders', items: [{ id: 21, currency: 'CNY', amount: '200', status: 'paid', quota: 1500 }] })
   write.mockResolvedValueOnce({ kind: 'refused', message: 'Refresh and try again' })
@@ -39,7 +40,12 @@ it('syncs models with a reference and waits for a cashier status before displayi
   expect(write).toHaveBeenCalledWith('llm-pi-ai', [{
     op: 'set', path: ['providers', 'dsh-new-api'], value: {
       apiKeyEnv: 'DSH_NEW_API_TEST', api: 'openai-completions', displayName: 'New API',
-      baseURL: origin + '/v1', models: [{ id: 'demo-chat' }, { id: 'gpt-6.3-astra', api: 'openai-responses' }],
+      baseURL: origin + '/v1', models: [
+        { id: 'demo-chat' },
+        { id: 'gpt-6.3-astra', api: 'openai-responses', input: ['text', 'image'] },
+        { id: 'vision', input: ['text', 'image'] },
+        { id: 'responses-only', api: 'openai-responses' },
+      ],
     },
   }], 6)
   const method = screen.getByLabelText<HTMLSelectElement>(zh.newMethod)
@@ -136,7 +142,7 @@ it('hides the sign-in reminder after sync and for an existing connection', async
   const login = 'fixture' as Extract<NewApiAction, { kind: 'buy' }>['login']
   const perform = vi.fn<NonNullable<ModelsOperations['newApi']>>()
     .mockResolvedValueOnce({ kind: 'account', login, origin, username: 'alice', quota: 0 })
-    .mockResolvedValueOnce({ kind: 'models', apiKeyEnv: 'DSH_NEW_API_TEST', baseURL: origin + '/v1', models: ['chat'], responsesModels: [] })
+    .mockResolvedValueOnce({ kind: 'models', apiKeyEnv: 'DSH_NEW_API_TEST', baseURL: origin + '/v1', models: ['chat'], responsesModels: [], imageInputModels: [] })
     .mockResolvedValueOnce({ kind: 'account', login, origin, username: 'alice', quota: 0 })
   const write = vi.fn<ModelsOperations['writeSettings']>().mockResolvedValue({
     kind: 'written',

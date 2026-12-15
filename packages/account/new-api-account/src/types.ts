@@ -33,4 +33,4 @@ export type AccountResult =
   | { kind: 'account'; login: LoginId; username: string; quota: number; origin: string; quotaPerDollar?: number }
   | { kind: 'orders'; items: Array<{ id: number; status: string; amount: string; currency: string; quota: number }> }
   | { kind: 'checkout'; url: string; order: number }
-  | { kind: 'models'; baseURL: string; apiKeyEnv: string; models: string[]; responsesModels: string[] }
+  | { kind: 'models'; baseURL: string; apiKeyEnv: string; models: string[]; responsesModels: string[]; imageInputModels: string[] }

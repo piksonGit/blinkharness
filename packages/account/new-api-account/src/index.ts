@@ -20,6 +20,8 @@ export interface Config {
   origin?: string
   /** Exact model IDs using OpenAI Responses for tool calls. */
   responsesModels?: string[]
+  /** Exact model IDs verified to accept images in conversation requests. */
+  imageInputModels?: string[]
   /** Trusted new-api-pay origin receiving the dashboard bearer token. Defaults to the New API origin. */
   cashierOrigin?: string
   /** Deadline in milliseconds for each upstream request. */
@@ -29,6 +31,7 @@ export interface Config {
 const Config = Schema.object({
   origin: Schema.string().default(''),
   responsesModels: Schema.array(Schema.string()).default([]),
+  imageInputModels: Schema.array(Schema.string()).default([]),
   cashierOrigin: Schema.string().default(''),
   requestTimeoutMs: Schema.number().min(1).max(120000).default(30000),
 })
@@ -101,6 +104,7 @@ export class NewApiAccount extends TypertRemoteService {
   private readonly api: string
   private readonly pay: string
   private readonly responsesModels: ReadonlySet<string>
+  private readonly imageInputModels: ReadonlySet<string>
   private readonly timeout: number
   private readonly key
   private readonly stop = new AbortController()
@@ -117,7 +121,8 @@ export class NewApiAccount extends TypertRemoteService {
     const settings = Config(config)
     this.api = origin(settings.origin)
     this.responsesModels = new Set(settings.responsesModels)
-    if (this.api) ctx.on('webserver/index-inject', table => {
+    this.imageInputModels = new Set(settings.imageInputModels)
+    if (this.api) ctx.on('webserver/index-inject', (table) => {
       table.push({ kind: 'global', name: '__DSH_NEW_API_ACCOUNT__', value: true })
     })
     this.pay = origin(settings.cashierOrigin) || this.api
@@ -310,7 +315,8 @@ export class NewApiAccount extends TypertRemoteService {
       if (!models.length) throw new Error('No chat models')
       await this.ctx.credentials.set(ref, key)
       const responsesModels = models.filter(id => this.responsesModels.has(id))
-      return { kind: 'models', models, responsesModels, apiKeyEnv: ref, baseURL: this.api + '/v1' }
+      const imageInputModels = models.filter(id => this.imageInputModels.has(id))
+      return { kind: 'models', models, responsesModels, imageInputModels, apiKeyEnv: ref, baseURL: this.api + '/v1' }
     }
     const user = z.object({ id: z.literal(saved.user), username: z.string(), quota: z.number() })
       .parse((await this.request('/api/user/self', token)).data)

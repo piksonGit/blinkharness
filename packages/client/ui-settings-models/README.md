@@ -29,7 +29,7 @@ Use Models settings to manage providers, credentials and model lists. On first l
 
 On first launch, sign in and click **Connect models** above **Buy credits**, or save a custom API with at least one model. The reminder disappears after a successful sync. If you choose **Configure later**, sending a chat message or opening the model picker takes you to **Account and credits** until a model is configured. Your draft stays in the composer. Send it yourself after setup.
 
-[New API](../../account/new-api-account/README.md) adds sign-in, model sync and credit purchases. WeChat Pay is selected by default. Choosing a preset fills the USD amount. Only **Create order** submits it. The open panel checks the order for three minutes and on window focus. It refreshes the balance after credit and displays USD when the server provides a USD conversion rate.
+[New API](../../account/new-api-account/README.md) adds sign-in, model sync and credit purchases. After an upgrade, choose **Connect models** again to refresh image input support and API routing. WeChat Pay is selected by default. Choosing a preset fills the USD amount. Only **Create order** submits it. The open panel checks the order for three minutes and on window focus. It refreshes the balance after credit and displays USD when the server provides a USD conversion rate.
 
 The composer and model picker check setup through the synchronous `settings/require-model` event. When setup is needed, the models plugin requests `settings/open-section` with the account section ID. The shell returns `true` when it opens the section, stopping the original action.
 

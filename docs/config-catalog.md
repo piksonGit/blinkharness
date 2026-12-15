@@ -3652,6 +3652,8 @@ export interface Config {
   origin?: string
   /** Exact model IDs using OpenAI Responses for tool calls. */
   responsesModels?: string[]
+  /** Exact model IDs verified to accept images in conversation requests. */
+  imageInputModels?: string[]
   /** Trusted new-api-pay origin receiving the dashboard bearer token. Defaults to the New API origin. */
   cashierOrigin?: string
   /** Deadline in milliseconds for each upstream request. */

@@ -24,7 +24,7 @@ kind: "package-reference"
 
 配置服务地址后，Host 启动时发布布尔标记 `__DSH_NEW_API_ACCOUNT__`，桌面端与网页端据此选择工作区内的账号流程。修改地址后需重启。
 
-要连接线上 API Router，在仓库根目录运行 `pnpm dsh web --patch packages/account/new-api-account/apirouter.overlay.yml`。账号、模型和收银台均使用 `https://apirouter.ai`。用 `responsesModels` 指定需要 OpenAI Responses 的完整模型 ID。同步时只对账号可用的模型生效。
+要连接线上 API Router，在仓库根目录运行 `pnpm dsh web --patch packages/account/new-api-account/apirouter.overlay.yml`。账号、模型和收银台均使用 `https://apirouter.ai`。用 `responsesModels` 指定需要 OpenAI Responses 的完整模型 ID。用 `imageInputModels` 指定对话中支持图片附件的完整模型 ID。同步时两份列表分别应用于账号可用的模型。
 
 启动 New API 和 new-api-pay，让收银台通过主站 API 访问同一套账号。本地开发可在仓库根目录运行 `pnpm dsh web --patch packages/account/new-api-account/local.overlay.yml`。部署时将以下内容加入对应 profile 的 `cordis.patch.yml`，替换两个地址。只使用可信服务，收银台会收到账号的访问令牌。
 

@@ -3,6 +3,7 @@
   config:
     origin: https://apirouter.ai
     responsesModels: [gpt-5.6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-6-luna, gpt-6.1-terra, gpt-6.3-astra]
+    imageInputModels: [claude-fable-5.1, claude-haiku-5-5, claude-opus-5-5, claude-sonnet-5-5, deepseek-v4-flash, deepseek-v4-pro, deepseek-v4.1-flash, deepseek-v4.1-flash-1017, glm-5.3, glm-5.3-flashx, glm-5.4, gpt-5.6-sol, gpt-5.6-terra, gpt-6-astra, gpt-6.1-sol, gpt-6.1-terra, gpt-6.3-astra, kimi-k2.7-code, kimi-k3, kimi-k3.1-pro, qwen3.8-max]
 - id: ui-settings-models
   config:
     credentialOnboarding: false

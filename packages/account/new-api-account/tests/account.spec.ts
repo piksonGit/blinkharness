@@ -24,7 +24,7 @@ async function setup() {
     await rm(home, { recursive: true, force: true })
   })
   await ctx.plugin(LocalCredentialProvider, { path, watch: false })
-  const config = { origin, responsesModels: ['chat', 'hidden'], cashierOrigin: 'https://pay.example' }
+  const config = { origin, responsesModels: ['chat', 'hidden'], imageInputModels: ['chat', 'other', 'hidden'], cashierOrigin: 'https://pay.example' }
   const plugin = ctx.plugin(NewApiAccount, config)
   await plugin
   const request = vi.fn<typeof fetch>()
@@ -67,7 +67,7 @@ it('keeps authentication, inference and checkout separate across a Host reload',
   reply({ key: 'inference-secret' })
   reply([{ id: 'chat' }, { id: 'other', supported_endpoint_types: ['image'] }])
   const models = await user.perform({ kind: 'connect', login: challenge.login })
-  expect(models).toMatchObject({ kind: 'models', models: ['chat'], responsesModels: ['chat'], baseURL: origin + '/v1' })
+  expect(models).toMatchObject({ kind: 'models', models: ['chat'], responsesModels: ['chat'], imageInputModels: ['chat'], baseURL: origin + '/v1' })
   expect(JSON.stringify(models)).not.toContain('secret')
   expect(request.mock.calls.at(-1)?.[1]?.headers).toEqual({ Origin: origin, Authorization: 'Bearer sk-inference-secret' })
   const stored = await readFile(path, 'utf8')
