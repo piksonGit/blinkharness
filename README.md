@@ -33,6 +33,8 @@ The script installs locked dependencies, runs the toolchain preflight and builds
 
 For updates, run `git pull --ff-only`, rebuild and replace your local copy. If packaging fails, check the first failing stage in `apps/desktop/.desktop-build/packaging-runs/`. Do not post raw logs, session URLs or credential files.
 
+The desktop app defaults to Chinese on systems with Chinese as the primary language and English otherwise. Choose **Settings → General → Language** to select **中文**, **English** or **Follow system**. The **GitHub repository** link at the top of General opens this project.
+
 ## Accounts and data
 
 Building requires no API key. Use **Connect models** after signing in to sync the models available to your account. The client creates or reuses a server key under your account and stores credentials locally. Model requests, including selected context, go to the configured provider and may consume credits. Availability and pricing depend on your account. Review tool permissions before granting file or command access. See [account behavior](packages/account/new-api-account/README.md) and [desktop packaging](apps/desktop/packaging/README.md).

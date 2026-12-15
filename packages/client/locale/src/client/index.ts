@@ -256,9 +256,24 @@ export class LocaleRuntime {
   setLocale(id: string): void {
     const match = this.catalog.get(localeKey(id))
     if (match === undefined) throw new Error(`locale "${id}" is not registered`)
+    const wasAutomatic = this.bootstrap !== undefined && this.preference === undefined
     this.preference = match.id
-    if (this.snapshot.active !== match.id) this.publish(match.id, true)
+    const changed = this.snapshot.active !== match.id
+    if (changed || wasAutomatic) this.publish(match.id, changed)
     void this.host?.set(LOCALE_PREFERENCE_FIELD, match.id)
+  }
+
+  /** @returns the language preference, or undefined to follow the system. */
+  getPreference(): string | undefined {
+    return this.preference
+  }
+
+  /** Resume automatic language selection and remove the persisted override. */
+  followSystem(): void {
+    if (this.preference === undefined) return
+    this.preference = undefined
+    this.publish(this.provisional, this.snapshot.active !== this.provisional)
+    void this.host?.unset(LOCALE_PREFERENCE_FIELD)
   }
 
   /**
@@ -305,10 +320,11 @@ export class LocaleRuntime {
   private adopt(host: ConfigForm<LocaleSettings>): void {
     const section = host.getSnapshot().value
     if (section === undefined) return
+    const preferenceChanged = this.bootstrap !== undefined && this.preference !== section.preference
     this.preference = section.preference
     const target = this.resolveActive()
-    if (this.snapshot.active === target) return
-    this.publish(target, true)
+    const changed = this.snapshot.active !== target
+    if (changed || preferenceChanged) this.publish(target, changed)
   }
 
   /** Recompute browser fallback and publish the current catalog. */
@@ -576,7 +592,9 @@ export async function apply(ctx: ClientContext): Promise<void> {
       throw error
     }
     if (ctx.fiber.uid === null) return
-    bootstrap = parseLocaleBootstrap(value)
+    const native = parseLocaleBootstrap(value)
+    const primary = native.languages[0]?.toLowerCase().split(/[-_]/u)[0]
+    bootstrap = { ...native, languages: [primary === 'zh' ? 'zh' : 'en'] }
   }
   const host = ctx.configForms.get<LocaleSettings>(LOCALE_SETTINGS_NAMESPACE)
   const locale = new LocaleRuntime(ctx, host, bootstrap)
@@ -594,16 +612,19 @@ export async function apply(ctx: ClientContext): Promise<void> {
   // so the render machinery can synthesize the `t` standard seat.
   ctx.slots.installLocale(locale)
 
+  const automatic = '@system'
   const store = createLanguageRowStore()
   let bound: BoundActions<typeof store> | undefined
   const sync = (): void => {
     const snapshot = locale.getSnapshot()
     syncDocumentLanguage(snapshot)
-    bound?.sync(
-      snapshot.active,
-      snapshot.locales.map(l => ({ id: l.id, label: l.label })),
-      snapshot.revision,
-    )
+    const options = snapshot.locales.map(l => ({ id: l.id, label: l.label }))
+    let selection = snapshot.active
+    if (bootstrap !== undefined) {
+      selection = locale.getPreference() ?? automatic
+      options.unshift({ id: automatic, label: locale.bind(SETTINGS_NS)('language.system') })
+    }
+    bound?.sync(selection, options, snapshot.revision)
   }
   ctx.effect(() => locale.subscribe(sync), 'locale: language row and document synchronization')
   // The served markup declares one language; the resolved locale may differ
@@ -616,7 +637,10 @@ export async function apply(ctx: ClientContext): Promise<void> {
     // first render (the store's revision guard drops stale duplicates).
     sync()
     return {
-      setLocale: (id) => { locale.setLocale(id) },
+      setLocale: (id) => {
+        if (id === automatic) locale.followSystem()
+        else locale.setLocale(id)
+      },
     }
   }
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({

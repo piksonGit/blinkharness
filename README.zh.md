@@ -33,6 +33,8 @@ node build-desktop.mjs
 
 更新时执行 `git pull --ff-only`，重新编译后替换本地副本。构建失败时可在 `apps/desktop/.desktop-build/packaging-runs/` 查看首个失败阶段。请勿公开原始日志、会话链接或凭据文件。
 
+首次启动时，系统首选语言为中文的设备显示中文，其他设备显示英文。在「设置 → 通用设置 → 语言」中可以选择「中文」「English」或「跟随系统」。点击通用设置右上角的「GitHub 仓库」可打开本项目。
+
 ## 账号和数据
 
 编译无需 API 密钥。登录后点击「连接模型」，即可同步账号可用的模型。客户端会在你的账号下创建或复用服务端密钥，并在本地保存凭据。模型请求及所选上下文会发给配置的提供商，调用可能消耗积分。可用模型和价格以账号实际显示为准。授权读写文件或执行命令前请检查工具权限。详见[账号说明](packages/account/new-api-account/README.zh.md)和[桌面打包说明](apps/desktop/packaging/README.zh.md)。

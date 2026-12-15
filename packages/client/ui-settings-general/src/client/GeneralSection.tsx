@@ -24,7 +24,12 @@ export function GeneralSection({ renderSlot, useGroups, t }: GeneralSectionCompo
   const headingId = useId()
   return (
     <div className={css.section}>
-      <h2 className={css.title}>{t('general.nav')}</h2>
+      <div className={css.heading}>
+        <h2 className={css.title}>{t('general.nav')}</h2>
+        <a className={css.repository} href="https://github.com/piksonGit/blinkharness" target="_blank" rel="noopener noreferrer">
+          {t('general.github')} <span aria-hidden="true">↗</span>
+        </a>
+      </div>
       {groups.map((group) => {
         const id = `${headingId}-${encodeURIComponent(group.id)}`
         return (

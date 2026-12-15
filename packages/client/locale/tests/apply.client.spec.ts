@@ -66,6 +66,27 @@ function faceOf(slots: SlotRegistry) {
 }
 
 describe('locale apply', () => {
+  it.each([['zh-Hant', 'zh'], ['en-US', 'en'], ['fr-FR', 'en']])('follows %s and restores automatic selection', async (tag, expected) => {
+    const b = await bench()
+    declareItems(b.slots)
+    vi.stubGlobal('__DSH_LOCALE__', { read: async () => ({ languages: [tag, 'zh-CN'], preference: null }), onChange: vi.fn() })
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    const locale = b.ctx.get('locale') as LocaleRuntime
+    const { face, instance } = faceOf(b.slots)
+    expect(locale.getSnapshot().active).toBe(expected)
+    expect(instance.getSnapshot().active).toBe('@system')
+    face.setLocale(expected)
+    expect(instance.getSnapshot().active).toBe(expected)
+    await vi.waitFor(() => { expect(b.mutate).toHaveBeenCalledTimes(1) })
+    face.setLocale(expected === 'zh' ? 'en' : 'zh')
+    await vi.waitFor(() => { expect(b.mutate).toHaveBeenCalledTimes(2) })
+    face.setLocale('@system')
+    await vi.waitFor(() => { expect(b.mutate).toHaveBeenCalledTimes(3) })
+    expect(locale.getSnapshot().active).toBe(expected)
+    expect(instance.getSnapshot().active).toBe('@system')
+    await b.ctx.fiber.dispose()
+  })
+
   it.each(['resolve', 'reject'] as const)('contains a late native initialization %s after unloading', async (outcome) => {
     const b = await bench()
     const ready = Promise.withResolvers<unknown>()

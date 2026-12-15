@@ -9,8 +9,29 @@
 }
 
 /* The page title keeps a 24px gap before the first visible group. */
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: -4px;
+}
+
+.repository {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.repository:hover,
+.repository:focus-visible {
+  color: var(--dsw-alias-label-primary);
+  text-decoration: underline;
+}
+
 .title {
-  margin: 0 0 -4px;
+  margin: 0;
   font-size: 18px;
   line-height: 28px;
   font-weight: 500;
