@@ -367,6 +367,7 @@ export class InputHub implements SessionInputResolver {
     signal: AbortSignal,
     accept: () => void,
   ): Promise<SubmitOutcome> {
+    if (this.rootCtx.bail('settings/require-model')) return Promise.resolve({ kind: 'error' })
     if (text === '' && attachmentIds.length === 0) {
       return session.prompt([], mode, signal).then(result => result.ok ? { kind: 'success' } : { kind: 'error' })
     }

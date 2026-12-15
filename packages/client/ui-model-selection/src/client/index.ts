@@ -184,6 +184,7 @@ export function apply(ctx: ClientContext): void {
         const available = modelSelectable(sessions.subagentAddress(sessionId))
         return {
           available,
+          requestSetup: () => scope.bail('settings/require-model') === true,
           directory: directory.store,
           load: () => {
             if (available) directory.load().catch(() => { /* surfaced on the store */ })

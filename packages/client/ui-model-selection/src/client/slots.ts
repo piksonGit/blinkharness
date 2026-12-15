@@ -92,6 +92,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 
 /** Injected business face of the composer model seat. */
 export interface ModelSelectInjected {
+  /** @returns whether the account page handled the picker request. */
+  requestSetup?: () => boolean
   /** Whether this session supports Agent-bound model inspection and selection. */
   available: boolean
   /** The session's shared directory store (same instance the /model popup reads). */

@@ -352,6 +352,8 @@ it('offers New API registration in the desktop welcome and account page without 
   })
   const view = render(<NewApiWelcome {...props} />)
   expect(await screen.findByText(en.newRegister)).toBeTruthy()
+  expect(screen.getByText(en.setupTitle)).toBeTruthy()
+  expect(screen.getByText(en.setupHint)).toBeTruthy()
   fireEvent.click(screen.getByText(en.onboardingLater))
   expect(h.complete).toHaveBeenCalledOnce()
   view.rerender(<NewApiSection {...props} />)
@@ -361,21 +363,35 @@ it('offers New API registration in the desktop welcome and account page without 
   open.mockRestore()
 })
 
-it('skips the account prompt for an active custom provider with a stored credential', async () => {
+it.each([
+  { provider: 'custom-api-1', models: [{ id: 'chat' }], ready: true },
+  { provider: 'dsh-new-api', models: [{ id: 'chat' }], ready: true },
+  { provider: 'custom-api-1', models: [], ready: false },
+  { provider: 'dsh-new-api', models: [], ready: false },
+])('checks the model list for $provider before skipping setup (ready=$ready)', async ({ provider, models, ready }) => {
   const h = harness()
   await h.controller.load()
   h.controller.store.update((state) => {
+    state.namespaces = new Map([['llm-pi-ai', {
+      ...deepSeekNamespace(null), ns: 'llm-pi-ai', value: { providers: { [provider]: { models } } },
+    }]])
     state.rows = [{
       entry: {
-        provider: 'custom-api-1', displayName: 'gateway.example', settingsNs: 'llm-pi-ai',
-        settingsPath: ['providers', 'custom-api-1'], declared: true, active: true,
+        provider, displayName: 'gateway.example', settingsNs: 'llm-pi-ai',
+        settingsPath: ['providers', provider], declared: true, active: true,
       },
       configured: true, removable: true, adapterNs: 'llm-pi-ai', apiKeyEnv: 'CUSTOM_API_1_API_KEY',
       credential: { configured: true, writable: true },
     }]
   })
   const newApi = vi.fn<NonNullable<typeof h.props.operations.newApi>>()
+    .mockResolvedValue({ kind: 'anonymous', origin: 'https://models.example' })
   render(<NewApiWelcome {...h.props} useSnapshot={h.props.useModels} operations={{ ...h.props.operations, newApi }} />)
+  if (!ready) {
+    expect(await screen.findByText(en.newRegister)).toBeTruthy()
+    expect(h.complete).not.toHaveBeenCalled()
+    return
+  }
   expect(h.complete).toHaveBeenCalledOnce()
   expect(newApi).not.toHaveBeenCalled()
   expect(screen.queryByRole('dialog')).toBeNull()

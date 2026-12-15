@@ -12,6 +12,7 @@ type Props = {
   write: ModelsOperations['writeSettings']
   revision: number
   existing: ProviderRow | undefined
+  connected: boolean
   t: (key: keyof typeof en) => string
 }
 
@@ -41,7 +42,7 @@ function orderStatus(status: string) {
  * @param props - account operations and the current provider revision.
  * @returns the account controls or no card when disabled.
  */
-export function NewApiCard({ perform, write, revision, existing, t }: Props) {
+export function NewApiCard({ perform, write, revision, existing, connected, t }: Props) {
   const [state, setState] = useState<NewApiResult>()
   const [pending, setPending] = useState(true)
   const [error, setError] = useState<string>()
@@ -155,6 +156,20 @@ export function NewApiCard({ perform, write, revision, existing, t }: Props) {
   const refresh = <button type="button" className={styles['secondaryButton']} disabled={pending}
     onClick={() => { void run({ kind: 'read' }) }}>{t('newRefresh')}</button>
   const conflict = existing !== undefined && !existing.apiKeyEnv?.startsWith('DSH_NEW_API_')
+  const promptConnection = !connected && !synced && !conflict
+  const modelAccess = state.kind === 'account' ? (
+    <div className={styles['editor']}>
+      <div className={styles['walletRow']}>
+        <div className={styles['editorTitle']}>{t('newModelAccess')}</div>
+        <button type="button" className={styles[promptConnection ? 'primaryButton' : 'secondaryButton']} disabled={pending || conflict}
+          onClick={() => { void run({ kind: 'connect', login: state.login }) }}>{t('newConnect')}</button>
+      </div>
+      {promptConnection && <p role="status" className={styles['setupHint']}>{t('newConnectPrompt')}</p>}
+      {conflict ? <p className={styles['error']}>{t('customRouteTaken')}</p> : null}
+      {synced ? <p role="status" className={styles['savedNotice']}>{t('newReady')}</p> : null}
+      <p className={styles['advancedHint']}>{t('newHint')}</p>
+    </div>
+  ) : null
   return (
     <div className={state.kind === 'account' ? styles['wallet'] : styles['editor']} aria-busy={pending}>
       {state.kind !== 'account' ? (
@@ -241,6 +256,7 @@ export function NewApiCard({ perform, write, revision, existing, t }: Props) {
               {refresh}
             </div>
           </div>
+          {!connected && modelAccess}
           <div className={styles['editor']}>
             <div className={styles['walletRow']}>
               <div className={styles['editorTitle']}>{t('newTopUp')}</div>
@@ -277,7 +293,7 @@ export function NewApiCard({ perform, write, revision, existing, t }: Props) {
                 <div className={styles['fieldPair']}>
                   <label className={styles['field']}>{t('newAmount')}
                     <input className={styles['input']} type="number" name="amount" value={draft}
-                      onChange={event => { setDraft(event.target.value) }} aria-describedby={amountHint}
+                      onChange={(event) => { setDraft(event.target.value) }} aria-describedby={amountHint}
                       placeholder="30 – 4,000" required min={30} max={4000} step={10} disabled={pending} />
                   </label>
                   <label className={styles['field']}>{t('newMethod')}
@@ -297,16 +313,7 @@ export function NewApiCard({ perform, write, revision, existing, t }: Props) {
               </form>
             )}
           </div>
-          <div className={styles['editor']}>
-            <div className={styles['walletRow']}>
-              <div className={styles['editorTitle']}>{t('newModelAccess')}</div>
-              <button type="button" className={styles['secondaryButton']} disabled={pending || conflict}
-                onClick={() => { void run({ kind: 'connect', login: state.login }) }}>{t('newConnect')}</button>
-            </div>
-            {conflict ? <p className={styles['error']}>{t('customRouteTaken')}</p> : null}
-            {synced ? <p role="status" className={styles['savedNotice']}>{t('newReady')}</p> : null}
-            <p className={styles['advancedHint']}>{t('newHint')}</p>
-          </div>
+          {connected && modelAccess}
         </>
       ) : null}
       {state.kind === 'failed' || state.kind === 'unavailable' ? (

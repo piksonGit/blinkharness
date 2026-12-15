@@ -5,7 +5,7 @@ import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/
 import type { ModelsSectionInjected } from './ModelsSection.tsx'
 import { NewApiCard } from './NewApiCard.tsx'
 import { OnboardingModal } from './OnboardingModal.tsx'
-import { PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices, type ModelsSettingsState } from './store.ts'
+import { PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, hasChatModels, reasoningLevelChoices, type ModelsSettingsState } from './store.ts'
 import styles from './ModelsSection.module.css'
 
 type AccountProps = InjectFace<ModelsSectionInjected>
@@ -31,7 +31,7 @@ export function AccountAccess({ state, controller, operations, schema, t }: Pick
   return <>
     <div hidden={direct}>
       <NewApiCard perform={operations.newApi} write={operations.writeSettings} revision={namespace.revision}
-        existing={existing} t={t} />
+        existing={existing} connected={hasChatModels(state, schema, 'dsh-new-api')} t={t} />
       {saved && <p role="status" className={styles['savedNotice']}>{t('directSaved')}</p>}
       {protocols.length > 0 && <div className={styles['directLink']}>
         <button ref={link} type="button" className={styles['textAction']}
@@ -52,8 +52,7 @@ function useAccountPage({ controller, useSnapshot, operations, schema, t }: Acco
     if (state.status === 'idle') void controller.load()
   }, [controller, state.status])
   const namespace = state.namespaces.get(PI_AI_ADAPTER_NS)
-  const connected = state.rows.some(row => (row.entry.provider === 'dsh-new-api'
-    || (row.entry.settingsNs === PI_AI_ADAPTER_NS && row.entry.declared === true)) && providerUsable(row))
+  const connected = hasChatModels(state, schema)
   if (state.status === 'error') return { connected, content: <>
     <p role="alert" className={styles['error']}>{t('loadFailed')}</p>
     <button type="button" className={styles['secondaryButton']} onClick={() => { void controller.load() }}>{t('retry')}</button>
@@ -69,9 +68,10 @@ function useAccountPage({ controller, useSnapshot, operations, schema, t }: Acco
  * @returns The account page for New API profiles.
  */
 export function NewApiSection(props: AccountProps) {
-  const { content } = useAccountPage(props)
+  const { connected, content } = useAccountPage(props)
   return <div className={styles['section']}>
     <h2 className={styles['title']}>{props.t('newAccount')}</h2>
+    {!connected && <p className={styles['setupHint']}>{props.t('setupHint')}</p>}
     {content}
   </div>
 }
@@ -85,8 +85,9 @@ export function NewApiWelcome(props: AccountProps & PropsRuntime<'settings.onboa
   const { connected, content } = useAccountPage(props)
   useEffect(() => { if (connected) complete() }, [complete, connected])
   if (connected || !content) return null
-  return <OnboardingModal title={t('newAccount')}>
+  return <OnboardingModal title={t('setupTitle')} focusTitle>
     <div className={styles['section']}>
+      <p className={styles['setupHint']}>{t('setupHint')}</p>
       {content}
       <button type="button" className={styles['textAction']} onClick={complete}>{t('onboardingLater')}</button>
     </div>

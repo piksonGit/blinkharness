@@ -1325,6 +1325,13 @@ select.input {
   gap: 8px;
 }
 
+.setupHint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .directLink {
   display: flex;
   justify-content: flex-end;

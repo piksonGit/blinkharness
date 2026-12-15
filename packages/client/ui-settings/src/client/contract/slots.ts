@@ -11,6 +11,20 @@
 
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    /** Redirect an unconfigured model action before the picker or submission starts.
+     * @mode bail
+     */
+    'settings/require-model'(): true | undefined
+    /** Show an installed settings section.
+     * @mode bail
+     * @param id - Registered section ID.
+     */
+    'settings/open-section'(id: string): true | undefined
+  }
+}
+
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotFactoryMap {
     /**

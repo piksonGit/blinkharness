@@ -382,6 +382,27 @@ export function providerUsable(row: ProviderRow): boolean {
   return row.credential?.configured === true
 }
 
+/**
+ * Check saved chat routes before opening the model picker or submitting a draft.
+ * @param state - Joined providers, credentials and saved settings.
+ * @param schema - Reads saved provider profiles by their settings path.
+ * @param provider - Restrict the check to one provider, independently of other connections.
+ * @returns Whether a configured account or custom route has a selectable model.
+ */
+export function hasChatModels(state: ModelsSettingsState, schema: SettingsSchemaOperations, provider?: string): boolean {
+  const namespace = state.namespaces.get(PI_AI_ADAPTER_NS)
+  if (!namespace) return false
+  return state.rows.some((row) => {
+    if (provider !== undefined && row.entry.provider !== provider) return false
+    if (row.entry.settingsNs !== PI_AI_ADAPTER_NS || !row.configured || !providerUsable(row)) return false
+    if (row.entry.provider !== 'dsh-new-api' && !row.entry.declared) return false
+    const profile = schema.getPath(namespace.value, row.entry.settingsPath)
+    if (!profile || typeof profile !== 'object' || !('models' in profile)) return false
+    return Array.isArray(profile.models) && profile.models.some((model: unknown) =>
+      model && typeof model === 'object' && 'id' in model && typeof model.id === 'string' && model.id.trim() !== '')
+  })
+}
+
 /** First-run onboarding readiness derived only from the shared Models join. */
 export type OnboardingReadiness =
   | { kind: 'loading' }

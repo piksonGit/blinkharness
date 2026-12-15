@@ -20,14 +20,17 @@ it('syncs models with a reference and waits for a cashier status before displayi
     .mockResolvedValueOnce({ kind: 'checkout', url: 'https://checkout-demo.airwallex.com/#/test', order: 21 })
     .mockResolvedValueOnce({ kind: 'orders', items: [{ id: 21, currency: 'CNY', amount: '200', status: 'paid', quota: 1500 }] })
   write.mockResolvedValueOnce({ kind: 'refused', message: 'Refresh and try again' })
-  render(<NewApiCard perform={perform} write={write} t={key => zh[key]} existing={undefined} revision={6} />)
+  render(<NewApiCard connected={false} perform={perform} write={write} t={key => zh[key]} existing={undefined} revision={6} />)
   expect((await screen.findByRole('heading')).textContent).toMatchInlineSnapshot('"登录账号"')
   expect(screen.getByText(origin)).toBeTruthy()
   fireEvent.change(screen.getByLabelText(zh.newLoginName), { target: { value: 'alice' } })
   fireEvent.change(screen.getByLabelText(zh.newPassword), { target: { value: 'test' } })
   fireEvent.click(screen.getByText(zh.newLogin))
-  fireEvent.click(await screen.findByText(zh.newConnect))
+  const reminder = await screen.findByText(zh.newConnectPrompt)
+  expect(reminder.compareDocumentPosition(screen.getByText(zh.newTopUp)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  fireEvent.click(screen.getByText(zh.newConnect))
   expect((await screen.findByRole('alert')).textContent).toBe('Refresh and try again')
+  expect(screen.getByText(zh.newConnectPrompt)).toBeTruthy()
   expect(write).toHaveBeenCalledWith('llm-pi-ai', [{
     op: 'set', path: ['providers', 'dsh-new-api'], value: {
       apiKeyEnv: 'DSH_NEW_API_TEST', api: 'openai-completions', displayName: 'New API',
@@ -76,7 +79,7 @@ it('verifies email on demand, checks matching passwords and returns to sign-in w
     .mockResolvedValueOnce({ kind: 'codeSent', email })
     .mockResolvedValueOnce({ kind: 'failed', reason: 'register' })
     .mockResolvedValueOnce({ kind: 'registered', username: 'alice', origin })
-  render(<NewApiCard perform={perform} write={vi.fn()} t={key => zh[key]} existing={undefined} revision={1} />)
+  render(<NewApiCard connected={false} perform={perform} write={vi.fn()} t={key => zh[key]} existing={undefined} revision={1} />)
   fireEvent.click(await screen.findByText(zh.newRegister))
   fireEvent.change(await screen.findByLabelText(zh.newEmail), { target: { value: email } })
   expect(perform).toHaveBeenCalledTimes(2)
@@ -109,7 +112,7 @@ it('shows the email conflict beside the address and clears it when the user swit
     .mockResolvedValueOnce({ kind: 'registration', mode: 'email', origin })
     .mockResolvedValueOnce({ kind: 'failed', reason: 'emailTaken' })
     .mockResolvedValueOnce({ kind: 'anonymous', origin })
-  render(<NewApiCard perform={perform} write={vi.fn()} t={key => zh[key]} existing={undefined} revision={1} />)
+  render(<NewApiCard connected={false} perform={perform} write={vi.fn()} t={key => zh[key]} existing={undefined} revision={1} />)
   fireEvent.click(await screen.findByText(zh.newRegister))
   const input = await screen.findByLabelText(zh.newEmail)
   fireEvent.change(input, { target: { value: 'existing@example.org' } })
@@ -121,4 +124,26 @@ it('shows the email conflict beside the address and clears it when the user swit
   fireEvent.click(screen.getByText(zh.newBack))
   await screen.findByText(zh.newLogin)
   expect(perform).toHaveBeenCalledTimes(4)
+})
+
+it('hides the sign-in reminder after sync and for an existing connection', async () => {
+  const origin = 'https://models.example'
+  const login = 'fixture' as Extract<NewApiAction, { kind: 'buy' }>['login']
+  const perform = vi.fn<NonNullable<ModelsOperations['newApi']>>()
+    .mockResolvedValueOnce({ kind: 'account', login, origin, username: 'alice', quota: 0 })
+    .mockResolvedValueOnce({ kind: 'models', apiKeyEnv: 'DSH_NEW_API_TEST', baseURL: origin + '/v1', models: ['chat'], responsesModels: [] })
+    .mockResolvedValueOnce({ kind: 'account', login, origin, username: 'alice', quota: 0 })
+  const write = vi.fn<ModelsOperations['writeSettings']>().mockResolvedValue({
+    kind: 'written',
+    view: { ns: 'llm-pi-ai', schema: {}, value: {}, base: {}, user: {}, autoGenerate: true, applies: 'live', secrets: [], revision: 2 },
+  })
+  const view = render(<NewApiCard connected={false} perform={perform} write={write} existing={undefined} revision={1} t={key => zh[key]} />)
+  expect(await screen.findByText(zh.newConnectPrompt)).toBeTruthy()
+  fireEvent.click(screen.getByText(zh.newConnect))
+  expect(await screen.findByText(zh.newReady)).toBeTruthy()
+  expect(screen.queryByText(zh.newConnectPrompt)).toBeNull()
+  view.unmount()
+  render(<NewApiCard connected perform={perform} write={write} existing={undefined} revision={2} t={key => zh[key]} />)
+  expect(await screen.findByText(zh.newConnect)).toBeTruthy()
+  expect(screen.queryByText(zh.newConnectPrompt)).toBeNull()
 })

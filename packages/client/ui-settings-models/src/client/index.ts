@@ -19,6 +19,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // (settings/credentials invalidations ride the allowlist) into this program.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-api-remote-access/client'
+import { hasChatModels } from './store.ts'
 import { NewApiSection, NewApiWelcome } from './NewApiSection.tsx'
 import { ModelsSection } from './ModelsSection.tsx'
 import type { ModelsSectionInjected } from './ModelsSection.tsx'
@@ -160,8 +161,13 @@ export function apply(ctx: ClientContext, config: SyncedConfig<ModelsConfig>): v
     inject: welcomeInjected,
   }, WelcomeNotice))
   if (operations.newApi) {
-    ctx.inject(['remoteAccess'], scope => {
+    ctx.inject(['remoteAccess'], (scope) => {
       scope.remoteAccess.whenAccess('newApiAccount/perform', function* () {
+        if (controller.store.getSnapshot().status === 'idle') void controller.load()
+        yield scope.on('settings/require-model', () => {
+          if (hasChatModels(controller.store.getSnapshot(), schema)) return
+          return scope.bail('settings/open-section', 'account')
+        })
         yield scope.slots.inject('settings.section', () => scope.slots.register({
           name: 'settings.section', id: 'account', order: -10, label: () => t('newAccount'), inject: injected,
         }, NewApiSection))

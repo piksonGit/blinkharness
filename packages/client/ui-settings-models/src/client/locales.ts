@@ -3,6 +3,8 @@
 /** English strings (the key-set source of truth for this pair). */
 const newApiEnglish = {
   newTitle: 'New API',
+  setupTitle: 'Connect a model to start chatting',
+  setupHint: 'Create an API Router account or sign in, then choose “Connect models”. You can also use your own API without an account.',
   newAccount: 'Account and credits',
   directApi: 'Use your own API',
   directHint: 'No account required. Enter your provider’s URL and key, then fetch models or add a model ID manually.',
@@ -45,6 +47,7 @@ const newApiEnglish = {
   newWalletBalance: 'Balance (USD)',
   newBalance: 'Credits',
   newRefresh: 'Refresh balance',
+  newConnectPrompt: 'Signed in. Click “Connect models” to sync your models, then choose one in chat.',
   newConnect: 'Connect models',
   newHint: 'Connecting creates or reuses a blinkharness key with access to your account balance. Syncing replaces this provider’s model list.',
   newReady: 'Models synced. Select New API in the model picker.',
@@ -259,6 +262,8 @@ export type ModelsKey = keyof typeof en
 /** Chinese strings (same keys as {@link en}). */
 export const zh: { [Key in keyof typeof en]: string } = {
   newTitle: 'New API',
+  setupTitle: '连接模型，开始对话',
+  setupHint: '注册或登录 API Router 后，点击「连接模型」。也可以使用自己的 API，无需注册。',
   newAccount: '账号与余额',
   directApi: '使用自己的 API',
   directHint: '无需注册 API Router。填写服务商的地址和密钥，再获取可用模型或手动添加模型 ID。',
@@ -301,6 +306,7 @@ export const zh: { [Key in keyof typeof en]: string } = {
   newWalletBalance: '账号余额（美元）',
   newBalance: '剩余积分',
   newRefresh: '刷新余额',
+  newConnectPrompt: '已登录。请点击「连接模型」，同步完成后即可在对话中选择模型。',
   newConnect: '连接模型',
   newHint: '连接将创建或复用 blinkharness 密钥，调用模型会消耗账号积分。重新同步将替换模型列表',
   newReady: '模型已同步，请在模型选择器中选择 New API',

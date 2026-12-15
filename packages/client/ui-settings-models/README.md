@@ -11,9 +11,7 @@ Desktop product events use the optional [product analytics service](../product-a
 
 ## Summary
 
-`dsh-client-ui-settings-models` is the Models settings page of the dsh web client: users configure API keys (stored write-only under the profile's credential reference), edit each provider's model list, and hand-declare custom pi-ai routes, with provider rows and one editor card at a time. The page joins the provider directory, the settings document, and the credential descriptions into one shared snapshot, so a row's state stays consistent across all three. It also walks first-run users through two ordered dialogs — a versioned preview notice and the conditional official-DeepSeek credential step.
-
-[New API](../../account/new-api-account/README.md) adds sign-in, model sync and credit purchases. WeChat Pay is selected by default. Choosing a preset fills the USD amount. Only **Create order** submits it. The open panel checks the order for three minutes and on window focus. It refreshes the balance after credit and displays USD when the server provides a USD conversion rate.
+Use Models settings to manage providers, credentials and model lists. On first launch, sign in and sync models or connect your own API. Once a model is available, select it in the composer to start chatting.
 
 ## Table of Contents
 
@@ -28,6 +26,12 @@ Desktop product events use the optional [product analytics service](../product-a
 
 <a id="use-this-package"></a>
 ## Use this package
+
+On first launch, sign in and click **Connect models** above **Buy credits**, or save a custom API with at least one model. The reminder disappears after a successful sync. If you choose **Configure later**, sending a chat message or opening the model picker takes you to **Account and credits** until a model is configured. Your draft stays in the composer. Send it yourself after setup.
+
+[New API](../../account/new-api-account/README.md) adds sign-in, model sync and credit purchases. WeChat Pay is selected by default. Choosing a preset fills the USD amount. Only **Create order** submits it. The open panel checks the order for three minutes and on window focus. It refreshes the balance after credit and displays USD when the server provides a USD conversion rate.
+
+The composer and model picker check setup through the synchronous `settings/require-model` event. When setup is needed, the models plugin requests `settings/open-section` with the account section ID. The shell returns `true` when it opens the section, stopping the original action.
 
 The sign-in form stacks the username and password above the sign-in button, with a separate registration link below. The New API registration form requests an email code only when the site requires it. Successful registration returns to sign-in with the username prefilled and a blank password. The form displays delivery feedback only for the address that requested the code.
 
