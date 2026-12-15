@@ -12,7 +12,7 @@ Pull-request checks queued independent jobs behind serialization introduced for 
 
 The planned peak in [ci-workflow.spec.ts](../../../../scripts/ci-workflow.spec.ts) rises from seventeen to twenty-one worker jobs. That ceiling counts the two publisher smokes, both compatibility legs, and the Windows build running beside the Windows publisher smoke in the existing phase model.
 
-Concurrency-only serialization is removed from [ci.yml](../../../../.github/workflows/ci.yml) and [ci-windows.yml](../../../../.github/workflows/ci-windows.yml):
+Concurrency-only serialization is removed from [ci.yml](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/.github/workflows/ci.yml) and [ci-windows.yml](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/.github/workflows/ci-windows.yml):
 
 - `publisher-isolated` sets `max-parallel: 2`, so its Linux and macOS smokes start together.
 - `node-compat` sets `max-parallel: 2` and no longer needs `publisher-isolated`, so both supported Node versions start with the other lanes.

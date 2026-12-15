@@ -6,7 +6,6 @@ English | [中文](README.zh.md)
 
 Build a desktop AI assistant for macOS or Windows. The client connects to [API Router](https://apirouter.ai/) for registration, sign-in, model access and credit purchases. The source includes the desktop client and its local runtime. Hosted accounts, payment processing and model inference run separately.
 
-> [!IMPORTANT]
 > **After signing in to API Router, click Connect models.** Open **Account and credits → Model access → Connect models**. Once the sync finishes, select **New API** in the chat model picker and choose a model. Signing in or buying credits alone does not sync models.
 
 ## Requirements
@@ -34,6 +33,21 @@ The script installs locked dependencies, runs the toolchain preflight and builds
 For updates, run `git pull --ff-only`, rebuild and replace your local copy. If packaging fails, check the first failing stage in `apps/desktop/.desktop-build/packaging-runs/`. Do not post raw logs, session URLs or credential files.
 
 The desktop app defaults to Chinese on systems with Chinese as the primary language and English otherwise. Choose **Settings → General → Language** to select **中文**, **English** or **Follow system**. The **GitHub repository** link at the top of General opens this project.
+
+<a id="run"></a>
+
+<a id="run-from-source"></a>
+## Run the Web UI from source
+
+For plugin development and Web UI tutorials, run these commands from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm dsh web
+```
+
+Open the local URL printed in the terminal. Press Ctrl+C to stop the server.
 
 ## Accounts and data
 

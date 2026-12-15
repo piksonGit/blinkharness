@@ -263,7 +263,10 @@ export class LocaleRuntime {
     void this.host?.set(LOCALE_PREFERENCE_FIELD, match.id)
   }
 
-  /** @returns the language preference, or undefined to follow the system. */
+  /**
+   * Read the user's language selection independently of the active locale.
+   * @returns The selected locale ID, or undefined when following the system.
+   */
   getPreference(): string | undefined {
     return this.preference
   }

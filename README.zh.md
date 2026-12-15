@@ -6,7 +6,6 @@
 
 从源码构建 macOS 或 Windows AI 桌面助手。客户端通过 [API Router](https://apirouter.ai/) 提供注册、登录、模型调用和充值功能。仓库包含桌面客户端和本地运行环境，账号服务、支付处理和模型推理由远端服务提供。
 
-> [!IMPORTANT]
 > **登录 API Router 后，请点击「连接模型」。** 打开「账号与余额」→「模型接入」→「连接模型」。看到「模型已同步」后，回到对话，在模型选择器中选择「New API」下的模型。仅登录或充值不会自动同步模型。
 
 ## 环境要求
@@ -34,6 +33,21 @@ node build-desktop.mjs
 更新时执行 `git pull --ff-only`，重新编译后替换本地副本。构建失败时可在 `apps/desktop/.desktop-build/packaging-runs/` 查看首个失败阶段。请勿公开原始日志、会话链接或凭据文件。
 
 首次启动时，系统首选语言为中文的设备显示中文，其他设备显示英文。在「设置 → 通用设置 → 语言」中可以选择「中文」「English」或「跟随系统」。点击通用设置右上角的「GitHub 仓库」可打开本项目。
+
+<a id="run"></a>
+
+<a id="run-from-source"></a>
+## 从源码启动 Web 界面
+
+开发插件或跟随 Web 界面教程时，请在仓库根目录执行以下命令。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm dsh web
+```
+
+在浏览器中打开终端显示的本地地址。按 Ctrl+C 停止服务。
 
 ## 账号和数据
 

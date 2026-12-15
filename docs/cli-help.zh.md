@@ -29,7 +29,7 @@
 Usage: dsh [--profile] <name> [options] [app-args...]
        dsh plugin --profile <name> <pnpm-args...>
 
-dsh: boot a DeepSeek Harness profile — an ordered stack of plugin-bundle patch
+dsh: boot a blinkharness profile — an ordered stack of plugin-bundle patch
 layers under your own overrides.
 
 Arguments:
@@ -145,7 +145,7 @@ Examples:
 ```text
 Usage: dsh --profile sdk [options]
 
-Serve DeepSeek Harness SDK clients over stdio JSON-RPC.
+Serve blinkharness SDK clients over stdio JSON-RPC.
 
 Options:
   -h, --help  show this help
@@ -163,7 +163,7 @@ Example:
 ```text
 Usage: dsh --profile sdk-minimal [options]
 
-Serve DeepSeek Harness SDK clients over stdio JSON-RPC.
+Serve blinkharness SDK clients over stdio JSON-RPC.
 
 Options:
   -h, --help  show this help
@@ -181,7 +181,7 @@ Example:
 ```text
 Usage: dsh --profile sdk-preset [options]
 
-Serve DeepSeek Harness SDK clients over stdio JSON-RPC.
+Serve blinkharness SDK clients over stdio JSON-RPC.
 
 Options:
   -h, --help  show this help
@@ -199,7 +199,7 @@ Example:
 ```text
 Usage: dsh --profile web [options]
 
-Serve the DeepSeek Harness browser UI.
+Serve the blinkharness browser UI.
 
 Options:
   --host <host>                  bind address: one concrete IPv4 or IPv6 literal
