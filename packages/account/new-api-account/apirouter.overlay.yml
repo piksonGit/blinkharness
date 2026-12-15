@@ -1,0 +1,8 @@
+# The API Router deployment serves New API and its cashier on the same origin.
+- id: new-api-account
+  config:
+    origin: https://apirouter.ai
+    responsesModels: [gpt-6.3-astra]
+- id: ui-settings-models
+  config:
+    credentialOnboarding: false

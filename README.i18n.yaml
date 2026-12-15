@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write README.md
+/blinkharness:
+  en: 61c16c70f7aba4fe
+  zh: 55f31ccadf8f5c1e
+/blinkharness/requirements:
+  en: 0400aa55c5de3d79
+  zh: cef96ab809614e32
+/blinkharness/build-and-install:
+  en: d22eab3df3648e52
+  zh: 8247fe5dc5616e67
+/blinkharness/accounts-and-data:
+  en: bef392c7dd5e0e73
+  zh: b33b057e06e3fa86
+/blinkharness/attribution:
+  en: 945061b7d4d4fb24
+  zh: b1735280eda2e6e0

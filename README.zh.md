@@ -1,0 +1,39 @@
+# blinkharness
+
+[English](README.md) | 中文
+
+[官网](https://harness.blinkwiseai.com/) · [安全说明](SAFETY.zh.md)
+
+从源码构建 macOS 或 Windows AI 桌面助手。客户端通过 [API Router](https://apirouter.ai/) 提供注册、登录、模型调用和充值功能。仓库包含桌面客户端和本地运行环境，账号服务、支付处理和模型推理由远端服务提供。
+
+## 环境要求
+
+安装 Git、Node.js 24.22.3 或更高的 24.x 版本，以及 pnpm 11.28.5（`npm install -g pnpm@11.28.5`）。也可以使用 Node.js 26.13.1 或更高版本。请在目标系统上使用原生工具编译。构建需要联网下载依赖和预编译运行时，请预留数 GB 可用磁盘空间。
+
+- **macOS** 支持 Apple 芯片和 Intel。请安装 Xcode 及命令行工具、Python 3 和 tar。使用与芯片匹配的 Node.js，脚本会自动选择架构。
+- **Windows x64** 请在 Windows 本机使用 PowerShell 7，安装 Git、tar、Python 3、Visual Studio Build Tools（勾选“使用 C++ 的桌面开发”，含 x86 和 x64 工具）、Windows SDK 和支持 .NET Framework 4.8 目标包的 .NET SDK。建议在 `C:\src` 等较短的路径下克隆。
+
+## 编译与安装
+
+请先检查源码和安装脚本。打开终端，进入有写入权限的目录，用普通用户权限执行以下命令。
+
+```sh
+git clone https://github.com/piksonGit/blinkharness.git
+cd blinkharness
+node build-desktop.mjs
+```
+
+脚本会按锁文件安装依赖、检查工具链、构建客户端，并在完成后打印可执行文件路径。只安装依赖和检查环境可运行 `node build-desktop.mjs --check`。生成本地 DMG 或 Windows 安装包可运行 `node build-desktop.mjs --installer`。本地版本不含发行者签名、Apple 公证和自动更新服务。
+
+- **macOS** 将生成的 `blinkharness.app` 拖到“应用程序”。
+- **Windows** 保留整个 `win-unpacked` 文件夹，双击其中的 `blinkharness.exe`。重新构建前请关闭已运行的程序，将需要保留的副本放在构建目录之外。
+
+更新时执行 `git pull --ff-only`，重新编译后替换本地副本。构建失败时可在 `apps/desktop/.desktop-build/packaging-runs/` 查看首个失败阶段。请勿公开原始日志、会话链接或凭据文件。
+
+## 账号和数据
+
+编译无需 API 密钥。打开**账号与余额**，登录或注册后连接模型。客户端会在你的账号下创建或复用服务端密钥，并在本地保存凭据。模型请求及所选上下文会发给配置的提供商，调用可能消耗积分。可用模型和价格以账号实际显示为准。授权读写文件或执行命令前请检查工具权限。详见[账号说明](packages/account/new-api-account/README.zh.md)和[桌面打包说明](apps/desktop/packaging/README.zh.md)。
+
+## 来源与许可
+
+本项目基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/tree/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87) 独立开发。源码保留上游包名和技术引用。请参阅 [MIT 许可证](LICENSE)及[第三方声明](THIRD_PARTY_NOTICES.md)。

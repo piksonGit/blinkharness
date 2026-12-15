@@ -1,0 +1,39 @@
+# blinkharness
+
+English | [中文](README.zh.md)
+
+[Website](https://harness.blinkwiseai.com/) · [Safety](SAFETY.md)
+
+Build a desktop AI assistant for macOS or Windows. The client connects to [API Router](https://apirouter.ai/) for registration, sign-in, model access and credit purchases. The source includes the desktop client and its local runtime. Hosted accounts, payment processing and model inference run separately.
+
+## Requirements
+
+Install Git, Node.js 24.22.3 or a newer 24.x release, and pnpm 11.28.5 (`npm install -g pnpm@11.28.5`). Node.js 26.13.1 or newer also works. Use native tools for your target platform. The build downloads dependencies and prebuilt runtimes and needs several GB of free space.
+
+- **macOS** — Apple silicon or Intel. Install Xcode with command line tools, Python 3 and tar. Use native Node.js to select the correct architecture.
+- **Windows x64** — Use PowerShell 7 on Windows, Git, tar, Python 3, Visual Studio Build Tools with Desktop development with C++ (x86 and x64), a Windows SDK and the .NET SDK with .NET Framework 4.8 targeting support. Prefer a short checkout path such as `C:\src`.
+
+## Build and install
+
+Review the source before running installation scripts. Open a terminal in a writable directory and run these commands without administrator privileges.
+
+```sh
+git clone https://github.com/piksonGit/blinkharness.git
+cd blinkharness
+node build-desktop.mjs
+```
+
+The script installs locked dependencies, runs the toolchain preflight and builds the client. It prints the executable path when finished. Use `node build-desktop.mjs --check` for dependency installation and preflight only. Use `node build-desktop.mjs --installer` for a local DMG or Windows installer. These builds have no publisher signature, Apple notarization or automatic update service.
+
+- **macOS** — Copy the resulting `blinkharness.app` to Applications.
+- **Windows** — Keep the entire `win-unpacked` directory together and launch `blinkharness.exe`. Close the running app before rebuilding and keep any installed copy outside the build directory.
+
+For updates, run `git pull --ff-only`, rebuild and replace your local copy. If packaging fails, check the first failing stage in `apps/desktop/.desktop-build/packaging-runs/`. Do not post raw logs, session URLs or credential files.
+
+## Accounts and data
+
+Building requires no API key. In **Account and credits**, sign in or register, then connect models. The client creates or reuses a server key under your account and stores credentials locally. Model requests, including selected context, go to the configured provider and may consume credits. Availability and pricing depend on your account. Review tool permissions before granting file or command access. See [account behavior](packages/account/new-api-account/README.md) and [desktop packaging](apps/desktop/packaging/README.md).
+
+## Attribution
+
+An independent derivative of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/tree/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87). Upstream package names and technical references remain in the source. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

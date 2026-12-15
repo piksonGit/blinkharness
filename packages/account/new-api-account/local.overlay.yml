@@ -1,0 +1,8 @@
+# Local development only. Both servers must use the same New API accounts.
+- id: new-api-account
+  config:
+    origin: http://127.0.0.1:3000
+    cashierOrigin: http://127.0.0.1:8088
+- id: ui-settings-models
+  config:
+    credentialOnboarding: false
