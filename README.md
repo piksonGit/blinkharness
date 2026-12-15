@@ -6,6 +6,9 @@ English | [中文](README.zh.md)
 
 Build a desktop AI assistant for macOS or Windows. The client connects to [API Router](https://apirouter.ai/) for registration, sign-in, model access and credit purchases. The source includes the desktop client and its local runtime. Hosted accounts, payment processing and model inference run separately.
 
+> [!IMPORTANT]
+> **After signing in to API Router, click Connect models.** Open **Account and credits → Model access → Connect models**. Once the sync finishes, select **New API** in the chat model picker and choose a model. Signing in or buying credits alone does not sync models.
+
 ## Requirements
 
 Install Git, Node.js 24.22.3 or a newer 24.x release, and pnpm 11.28.5 (`npm install -g pnpm@11.28.5`). Node.js 26.13.1 or newer also works. Use native tools for your target platform. The build downloads dependencies and prebuilt runtimes and needs several GB of free space.
@@ -32,7 +35,7 @@ For updates, run `git pull --ff-only`, rebuild and replace your local copy. If p
 
 ## Accounts and data
 
-Building requires no API key. In **Account and credits**, sign in or register, then connect models. The client creates or reuses a server key under your account and stores credentials locally. Model requests, including selected context, go to the configured provider and may consume credits. Availability and pricing depend on your account. Review tool permissions before granting file or command access. See [account behavior](packages/account/new-api-account/README.md) and [desktop packaging](apps/desktop/packaging/README.md).
+Building requires no API key. Use **Connect models** after signing in to sync the models available to your account. The client creates or reuses a server key under your account and stores credentials locally. Model requests, including selected context, go to the configured provider and may consume credits. Availability and pricing depend on your account. Review tool permissions before granting file or command access. See [account behavior](packages/account/new-api-account/README.md) and [desktop packaging](apps/desktop/packaging/README.md).
 
 To connect without an API Router account, choose **Use your own API** below the sign-in or balance panel. Enter the provider’s Base URL and API key, then fetch the model list or enter a model ID and save. Select the model in chat. Manage the connection in **Models**. Only send a key to a trusted endpoint. Prefer HTTPS for remote providers.
 

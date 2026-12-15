@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /blinkharness:
-  en: 61c16c70f7aba4fe
-  zh: 55f31ccadf8f5c1e
+  en: 3007a846ade69d7b
+  zh: 4f30965c6d55fd91
 /blinkharness/requirements:
   en: 0400aa55c5de3d79
   zh: cef96ab809614e32
@@ -12,8 +12,8 @@
   en: d22eab3df3648e52
   zh: 8247fe5dc5616e67
 /blinkharness/accounts-and-data:
-  en: 76ef859243218488
-  zh: 493c4fc347231d5a
+  en: bba23c6d5ba6a125
+  zh: d41720e1607d2d24
 /blinkharness/attribution:
   en: 945061b7d4d4fb24
   zh: b1735280eda2e6e0
