@@ -53,6 +53,7 @@ export function NewApiCard({ perform, write, revision, existing, connected, t }:
   const [watch, setWatch] = useState<{ id: number; until: number }>()
   const [orders, setOrders] = useState<Extract<NewApiResult, { kind: 'orders' }>>()
   const amountHint = useId()
+  const passwordId = useId()
   const [draft, setDraft] = useState('')
   const [method, setMethod] = useState<'alipay' | 'wechat' | 'card'>('wechat')
   useEffect(() => {
@@ -199,9 +200,14 @@ export function NewApiCard({ perform, write, revision, existing, connected, t }:
                 <input className={styles['input']} name="username" autoComplete="username" defaultValue={registered}
                   required disabled={pending} />
               </label>
-              <label className={styles['field']}>{t('newPassword')}
-                <input className={styles['input']} type="password" name="password" autoComplete="current-password" required disabled={pending} />
-              </label>
+              <div className={styles['field']}>
+                <div className={styles['walletRow']}>
+                  <label htmlFor={passwordId}>{t('newPassword')}</label>
+                  <a className={styles['textAction']} href={new URL('/forgot-password', state.origin).href}
+                    target="_blank" rel="noopener noreferrer">{t('forgotPassword')}</a>
+                </div>
+                <input id={passwordId} className={styles['input']} type="password" name="password" autoComplete="current-password" required disabled={pending} />
+              </div>
             </>
           ) : (
             <label className={styles['field']}>{t('newCode')}

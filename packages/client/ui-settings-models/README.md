@@ -35,6 +35,8 @@ The composer and model picker check setup through the synchronous `settings/requ
 
 The sign-in form stacks the username and password above the sign-in button, with a separate registration link below. The New API registration form requests an email code only when the site requires it. Successful registration returns to sign-in with the username prefilled and a blank password. The form displays delivery feedback only for the address that requested the code.
 
+Select **Forgot password?** on the sign-in screen to open the account service in your browser. Enter your registration email, request a reset link and follow the email instructions. Return to the app to sign in.
+
 Sync writes the configured Responses overrides alongside the default Chat Completions protocol.
 
 The section title and introduction form one group above the provider list. Expanded model fields separate adjacent field groups more than labels from their controls, and model-list actions follow the shared control-radius scale.

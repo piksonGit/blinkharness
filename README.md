@@ -39,6 +39,8 @@ The desktop app defaults to Chinese on systems with Chinese as the primary langu
 
 Building requires no API key. Use **Connect models** after signing in to sync the models available to your account. The client creates or reuses a server key under your account and stores credentials locally. Model requests, including selected context, go to the configured provider and may consume credits. Availability and pricing depend on your account. Review tool permissions before granting file or command access. See [account behavior](packages/account/new-api-account/README.md) and [desktop packaging](apps/desktop/packaging/README.md).
 
+Select **Forgot password?** on the sign-in screen to open the account service in your browser. Enter your registration email, request a reset link and follow the email instructions. Return to the app to sign in.
+
 To connect without an API Router account, choose **Use your own API** below the sign-in or balance panel. Enter the provider’s Base URL and API key, then fetch the model list or enter a model ID and save. Select the model in chat. Manage the connection in **Models**. Only send a key to a trusted endpoint. Prefer HTTPS for remote providers.
 
 ## Attribution
