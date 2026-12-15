@@ -34,6 +34,8 @@ node build-desktop.mjs
 
 编译无需 API 密钥。打开**账号与余额**，登录或注册后连接模型。客户端会在你的账号下创建或复用服务端密钥，并在本地保存凭据。模型请求及所选上下文会发给配置的提供商，调用可能消耗积分。可用模型和价格以账号实际显示为准。授权读写文件或执行命令前请检查工具权限。详见[账号说明](packages/account/new-api-account/README.zh.md)和[桌面打包说明](apps/desktop/packaging/README.zh.md)。
 
+如果已有其他服务商的密钥，在登录或余额面板下方选择**使用自己的 API**，无需注册 API Router。填写服务商的 Base URL 和 API Key，获取可用模型或手动添加模型 ID，保存后在对话框中选择模型。在**模型**设置中可编辑或删除连接。只向可信地址发送密钥，远程服务请优先使用 HTTPS。
+
 ## 来源与许可
 
 本项目基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/tree/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87) 独立开发。源码保留上游包名和技术引用。请参阅 [MIT 许可证](LICENSE)及[第三方声明](THIRD_PARTY_NOTICES.md)。

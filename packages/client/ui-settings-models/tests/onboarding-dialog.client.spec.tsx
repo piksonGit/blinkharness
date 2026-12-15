@@ -347,7 +347,7 @@ it('offers New API registration in the desktop welcome and account page without 
     ...h.props, useSnapshot: h.props.useModels, operations: { ...h.props.operations, newApi },
   }
   await h.controller.load()
-  h.controller.store.update(state => {
+  h.controller.store.update((state) => {
     state.namespaces = new Map([['llm-pi-ai', { ...deepSeekNamespace(null), ns: 'llm-pi-ai' }]])
   })
   const view = render(<NewApiWelcome {...props} />)
@@ -359,4 +359,24 @@ it('offers New API registration in the desktop welcome and account page without 
   expect(newApi).toHaveBeenCalledWith({ kind: 'read' })
   expect(open).not.toHaveBeenCalled()
   open.mockRestore()
+})
+
+it('skips the account prompt for an active custom provider with a stored credential', async () => {
+  const h = harness()
+  await h.controller.load()
+  h.controller.store.update((state) => {
+    state.rows = [{
+      entry: {
+        provider: 'custom-api-1', displayName: 'gateway.example', settingsNs: 'llm-pi-ai',
+        settingsPath: ['providers', 'custom-api-1'], declared: true, active: true,
+      },
+      configured: true, removable: true, adapterNs: 'llm-pi-ai', apiKeyEnv: 'CUSTOM_API_1_API_KEY',
+      credential: { configured: true, writable: true },
+    }]
+  })
+  const newApi = vi.fn<NonNullable<typeof h.props.operations.newApi>>()
+  render(<NewApiWelcome {...h.props} useSnapshot={h.props.useModels} operations={{ ...h.props.operations, newApi }} />)
+  expect(h.complete).toHaveBeenCalledOnce()
+  expect(newApi).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

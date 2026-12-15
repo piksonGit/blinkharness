@@ -1,29 +1,65 @@
 /** The workspace account entry and first-run dialog share one credential and checkout surface. */
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { CustomProviderCard } from './CustomProviderCard.tsx'
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelsSectionInjected } from './ModelsSection.tsx'
 import { NewApiCard } from './NewApiCard.tsx'
 import { OnboardingModal } from './OnboardingModal.tsx'
-import { PI_AI_ADAPTER_NS, providerUsable } from './store.ts'
+import { PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices, type ModelsSettingsState } from './store.ts'
 import styles from './ModelsSection.module.css'
 
 type AccountProps = InjectFace<ModelsSectionInjected>
 
-function useAccountPage({ controller, useSnapshot, operations, t }: AccountProps) {
+/** Offer the same independent connection choices in settings and onboarding.
+ * @param props - Shared models snapshot and credential operations.
+ * @returns The wallet or the direct provider editor.
+ */
+export function AccountAccess({ state, controller, operations, schema, t }: Pick<AccountProps, 'controller' | 'operations' | 'schema' | 't'> & { state: ModelsSettingsState }) {
+  const [direct, setDirect] = useState(false)
+  const link = useRef<HTMLButtonElement>(null)
+  const [saved, setSaved] = useState(false)
+  const closeDirect = useCallback((changed: boolean) => {
+    setDirect(false)
+    setSaved(changed)
+    if (changed) void controller.load()
+    requestAnimationFrame(() => { link.current?.focus() })
+  }, [controller])
+  const namespace = state.namespaces.get(PI_AI_ADAPTER_NS)
+  if (!namespace || !operations.newApi) return null
+  const protocols = protocolChoices(namespace, PI_AI_PROFILE_PATH, schema)
+  const existing = state.rows.find(row => row.entry.provider === 'dsh-new-api')
+  return <>
+    <div hidden={direct}>
+      <NewApiCard perform={operations.newApi} write={operations.writeSettings} revision={namespace.revision}
+        existing={existing} t={t} />
+      {saved && <p role="status" className={styles['savedNotice']}>{t('directSaved')}</p>}
+      {protocols.length > 0 && <div className={styles['directLink']}>
+        <button ref={link} type="button" className={styles['textAction']}
+          onClick={() => { setSaved(false); setDirect(true) }}>{t('directApi')}</button>
+      </div>}
+    </div>
+    {direct && <CustomProviderCard direct protocols={protocols}
+      taken={state.rows.map(row => row.entry.provider)} revision={namespace.revision}
+      reasoningLevels={reasoningLevelChoices(namespace, PI_AI_PROFILE_PATH, schema)}
+      operations={operations} t={t} readOnly={!state.writable}
+      onClose={closeDirect} />}
+  </>
+}
+
+function useAccountPage({ controller, useSnapshot, operations, schema, t }: AccountProps) {
   const state = useSnapshot(value => value)
   useEffect(() => {
     if (state.status === 'idle') void controller.load()
   }, [controller, state.status])
-  const existing = state.rows.find(row => row.entry.provider === 'dsh-new-api')
   const namespace = state.namespaces.get(PI_AI_ADAPTER_NS)
-  const connected = existing !== undefined && providerUsable(existing)
+  const connected = state.rows.some(row => (row.entry.provider === 'dsh-new-api'
+    || (row.entry.settingsNs === PI_AI_ADAPTER_NS && row.entry.declared === true)) && providerUsable(row))
   if (state.status === 'error') return { connected, content: <>
     <p role="alert" className={styles['error']}>{t('loadFailed')}</p>
     <button type="button" className={styles['secondaryButton']} onClick={() => { void controller.load() }}>{t('retry')}</button>
   </> }
   if (namespace && state.writable && operations.newApi) return { connected, content:
-    <NewApiCard perform={operations.newApi} write={operations.writeSettings} revision={namespace.revision}
-      existing={existing} t={t} /> }
+    <AccountAccess state={state} controller={controller} operations={operations} schema={schema} t={t} /> }
   if (state.status !== 'ready') return { connected, content: null }
   return { connected, content: <p role="status">{t(state.writable ? 'newRequestError' : 'readOnly')}</p> }
 }

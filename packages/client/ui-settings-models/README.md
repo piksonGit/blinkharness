@@ -87,6 +87,8 @@ A pi-ai provider row is a plugin row whose whole form is one route's profile; a 
 
 With New API configured, first run and **Account and credits** share the registration, login and checkout form. A connected New API provider skips this step. Models omits the built-in DeepSeek and managed account key editors and opens other credential forms only on request. The official credential step below applies only without New API.
 
+To connect without an API Router account, choose **Use your own API** below the sign-in or balance panel. Enter the provider’s Base URL and API key, then fetch the model list or enter a model ID and save. Select the model in chat. Manage the connection in **Models**. Only send a key to a trusted endpoint. Prefer HTTPS for remote providers.
+
 After the versioned notice step completes, the DeepSeek step projects first-run readiness from the same joined snapshot. ANY provider the user can already reach ends it without rendering; only a user with none is asked for the official DeepSeek key. Configure later completes only this coordinator pass, and an absent adapter, inactive route, failed join, read-only deployment, or unusable capability completes the step without rendering — Models remains the diagnostic surface.
 
 ### Extension slots

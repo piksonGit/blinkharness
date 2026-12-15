@@ -1325,6 +1325,21 @@ select.input {
   gap: 8px;
 }
 
+.directLink {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.directLink .textAction {
+  min-height: 24px;
+  text-decoration: none;
+}
+
+.directLink .textAction:hover {
+  text-decoration: underline;
+}
+
 .wallet {
   container: wallet / inline-size;
   display: grid;

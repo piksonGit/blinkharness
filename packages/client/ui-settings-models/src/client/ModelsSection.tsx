@@ -30,7 +30,7 @@ import type { InjectFace, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-sl
 import type { LlmNativeAuth, SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
 // Type-only: pulls this package's SlotMap merge (the two Models child slots).
 import type {} from './slot-contract.ts'
-import { NewApiCard } from './NewApiCard.tsx'
+import { AccountAccess } from './NewApiSection.tsx'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
 import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'
 import type { ModelsSettingsStore, ProviderRow } from './store.ts'
@@ -480,8 +480,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
         {operations.newApi ? null : <p className={styles['intro']}>{t('intro')}</p>}
       </div>
       {operations.newApi && piAi && state.writable ? (
-        <NewApiCard perform={operations.newApi} write={operations.writeSettings} revision={piAi.revision}
-          existing={state.rows.find(row => row.entry.provider === 'dsh-new-api')} t={t} />
+        <AccountAccess state={state} controller={controller} operations={operations} schema={schema} t={t} />
       ) : null}
       {!state.writable && state.status === 'ready' ? <p className={styles['notice']}>{t('readOnly')}</p> : null}
       {savedIdentity === undefined

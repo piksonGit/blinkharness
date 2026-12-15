@@ -66,9 +66,10 @@ const BASE_URL_PLACEHOLDERS: Readonly<Record<string, ModelsKey>> = {
   'google-generative-ai': 'customGeminiBaseUrlPlaceholder',
 }
 
-function isHttpUrl(value: string): boolean {
+function isHttpUrl(value: string, direct: boolean): boolean {
   try {
-    const protocol = new URL(value).protocol
+    const { protocol, username, password, search, hash } = new URL(value)
+    if (direct && (username || password || search || hash)) return false
     return protocol === 'http:' || protocol === 'https:'
   } catch {
     return false
@@ -82,6 +83,8 @@ type Requirement = 'route' | 'baseURL' | 'models' | 'key'
 export interface CustomProviderCardProps {
   /** Route ids already declared, so the card refuses to shadow one. */
   taken: readonly string[]
+  /** Generate the route id for the no-account setup flow. */
+  direct?: boolean
   /** Wire protocols the adapter can serve, in the order it reports them. */
   protocols: readonly string[]
   /** Reasoning levels the adapter's schema accepts, in escalation order; empty shows no reasoning control. */
@@ -98,7 +101,7 @@ export interface CustomProviderCardProps {
   t: (key: keyof typeof en) => string
   /** Disable writes (read-only settings provider). */
   readOnly: boolean
-  /** Close the card; `changed` reports whether a provider was created. */
+  /** Report a created profile to the editor or a fully saved connection to direct setup. */
   onClose: (changed: boolean) => void
   /**
    * Called once per change with whether the create or the list's endpoint
@@ -116,10 +119,16 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const { taken, protocols, reasoningLevels, operations, t, onBusyChange, onClose } = props
   // The write is checked against the revision on which this draft was opened.
   const [openedAt] = useState(() => props.revision)
-  const [route, setRoute] = useState('')
+  const direct = props.direct === true
+  const [route, setRoute] = useState(() => {
+    if (!direct) return ''
+    let index = 1
+    while (taken.includes(`custom-api-${index}`)) index++
+    return `custom-api-${index}`
+  })
   const [displayName, setDisplayName] = useState('')
   const [baseURL, setBaseURL] = useState('')
-  const [protocol, setProtocol] = useState(protocols[0] ?? '')
+  const [protocol, setProtocol] = useState(direct && protocols.includes('openai-completions') ? 'openai-completions' : protocols[0] ?? '')
   const [keyDraft, setKeyDraft] = useState('')
   const [models, setModels] = useState<readonly ModelDraft[]>([])
   const [busy, setBusy] = useState(false)
@@ -140,9 +149,9 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const profileDisabled = disabled || committed
 
   const routeInvalid = route.length > 0 && !ROUTE_PATTERN.test(route)
-  const routeTaken = taken.includes(route)
+  const routeTaken = !committed && taken.includes(route)
   const normalizedBaseURL = baseURL.trim()
-  const baseUrlInvalid = baseURL.length > 0 && !isHttpUrl(normalizedBaseURL)
+  const baseUrlInvalid = baseURL.length > 0 && !isHttpUrl(normalizedBaseURL, direct)
   // Rows are checked by the same per-row validator the editor cards use, so a
   // bad row is named by its position here too. Capacities have route-level
   // fallbacks; what a route cannot default is at least one model. Every row of
@@ -175,7 +184,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
     const storesKey = keyValue.length > 0
     if (!committed) {
       const profile = {
-        ...displayName.length === 0 ? {} : { displayName },
+        ...direct ? { displayName: new URL(normalizedBaseURL).host } : displayName.length === 0 ? {} : { displayName },
         // The profile names the conventional reference only when this card is
         // about to store a key, matching the editor: a route declared with the
         // key left blank keeps its provider-native auth path (a credential
@@ -230,7 +239,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
     setKeyDraft(event.target.value)
   }, [])
 
-  const cancel = useCallback((): void => { onClose(committed) }, [committed, onClose])
+  const cancel = useCallback((): void => { onClose(committed && !direct) }, [committed, direct, onClose])
 
   const submit = useCallback((): void => {
     if (ready) void create()
@@ -241,7 +250,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
     <div ref={card} className={styles['editor']} data-footer-note={failure !== undefined || undefined}>
       {/* The two names of the route sit side by side, as do the protocol and
           the endpoint whose example it decides; a narrow card stacks each pair. */}
-      <div className={styles['fieldPair']}>
+      {direct ? <p className={styles['advancedHint']}>{t('directHint')}</p> : null}
+      {direct ? null : <div className={styles['fieldPair']}>
         <div className={styles['field']}>
           <span className={styles['fieldLabel']}>{t('customRoute')}</span>
           <input
@@ -273,7 +283,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
             onChange={(event) => { setDisplayName(event.target.value) }}
           />
         </div>
-      </div>
+      </div>}
       <div className={styles['fieldPair']}>
         <div className={styles['field']}>
           <span className={styles['fieldLabel']}>{t('customApi')}</span>
@@ -288,29 +298,30 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
           </select>
         </div>
         <div className={styles['field']}>
-          <span className={styles['fieldLabel']}>{t('baseUrl')}</span>
+          <span className={styles['fieldLabel']}>{t(direct ? 'directUrl' : 'baseUrl')}</span>
           <input
             className={styles['input']}
             type="text"
             value={baseURL}
+            autoFocus={direct}
             placeholder={t(BASE_URL_PLACEHOLDERS[protocol] ?? 'customBaseUrlPlaceholder')}
-            aria-label={t('baseUrl')}
+            aria-label={t(direct ? 'directUrl' : 'baseUrl')}
             aria-invalid={baseUrlInvalid || reported('baseURL')}
             disabled={profileDisabled}
             onChange={(event) => { setBaseURL(event.target.value) }}
           />
-          {baseUrlInvalid ? <p className={styles['error']}>{t('customBaseUrlInvalid')}</p> : null}
+          {baseUrlInvalid ? <p className={styles['error']}>{t(direct ? 'directInvalid' : 'customBaseUrlInvalid')}</p> : null}
           {/* An address of spaces alone is already reported as no valid URL. */}
           {reported('baseURL') && !baseUrlInvalid ? <p className={styles['error']}>{t('customNeedsBaseUrl')}</p> : null}
         </div>
       </div>
       <div className={styles['field']}>
-        <span className={styles['fieldLabel']}>{t('keyInput')}</span>
+        <span className={styles['fieldLabel']}>{t(direct ? 'directKey' : 'keyInput')}</span>
         <ApiKeyInput
           t={t}
           value={keyDraft}
           placeholder={t('keyPlaceholder')}
-          aria-label={t('keyInput')}
+          aria-label={t(direct ? 'directKey' : 'keyInput')}
           invalid={keyFailure !== undefined && (!keyMissing || reported('key'))}
           required={protocolNeedsKey(protocol)}
           disabled={disabled}
@@ -339,8 +350,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
           api: protocol,
           ...keyValue.length === 0 ? {} : { apiKey: keyValue },
         }}
-        probeBlocked={baseUrlInvalid
-          ? 'customBaseUrlInvalid'
+        probeBlocked={direct && !normalizedBaseURL ? 'customNeedsBaseUrl' : baseUrlInvalid
+          ? direct ? 'directInvalid' : 'customBaseUrlInvalid'
           : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
         operations={operations}
         t={t}
@@ -352,7 +363,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         busy={busy}
         sticky
         submitDisabled={disabled}
-        submitLabelKey="create"
+        submitLabelKey={direct ? 'directSave' : 'create'}
         submitBusyLabelKey="creating"
         onCancel={cancel}
         onSubmit={submit}

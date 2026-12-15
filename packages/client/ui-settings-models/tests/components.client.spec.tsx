@@ -805,6 +805,48 @@ describe('ModelsSection', () => {
     }
   })
 
+  it('opens a secondary direct connection form and keeps its key out of provider settings', async () => {
+    vi.stubGlobal('__DSH_NEW_API_ACCOUNT__', true)
+    try {
+      const { mutate, set, face } = await mountFirstRun()
+      expect(screen.queryByLabelText(en.directUrl)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: en.directApi }))
+      expect(screen.queryByLabelText(en.customRoute)).toBeNull()
+      expect(screen.getByLabelText<HTMLSelectElement>(en.customApi).value).toBe('openai-completions')
+      const url = screen.getByLabelText(en.directUrl)
+      const key = screen.getByLabelText<HTMLInputElement>(en.directKey)
+      expect(key.type).toBe('password')
+      fireEvent.change(key, { target: { value: 'fixture-value' } })
+      const fetch = screen.getByRole<HTMLButtonElement>('button', { name: en.fetchModels })
+      expect(fetch.disabled).toBe(true)
+      fireEvent.change(url, { target: { value: 'https://user:password@gateway.example/v1' } })
+      expect(screen.getByText(en.directInvalid)).toBeTruthy()
+      expect(fetch.disabled).toBe(true)
+      fireEvent.change(url, { target: { value: 'https://gateway.example/v1' } })
+      fireEvent.click(fetch)
+      await screen.findByText(en.fetchEmpty)
+      expect(face.llm.discoverModels).toHaveBeenCalledWith('llm-pi-ai', {
+        baseURL: 'https://gateway.example/v1', apiKey: 'fixture-value', api: 'openai-completions',
+      })
+      fireEvent.click(screen.getByText(en.addModel))
+      fireEvent.change(screen.getByLabelText(`${en.modelId} 1`), { target: { value: 'example-chat' } })
+      fireEvent.click(screen.getByText(en.directSave))
+      await screen.findByText(en.directSaved)
+      expect(set).toHaveBeenCalledWith('CUSTOM_API_1_API_KEY', 'fixture-value')
+      expect(mutate).toHaveBeenCalledWith('llm-pi-ai', [{
+        op: 'set', path: ['providers', 'custom-api-1'], value: expect.objectContaining({
+          baseURL: 'https://gateway.example/v1', apiKeyEnv: 'CUSTOM_API_1_API_KEY',
+          models: [expect.objectContaining({ id: 'example-chat' })],
+        }),
+      }], 0)
+      expect(JSON.stringify(mutate.mock.calls)).not.toContain('fixture-value')
+      expect(face.newApiAccount.perform).toHaveBeenCalledTimes(1)
+      expect(face.newApiAccount.perform).toHaveBeenCalledWith({ kind: 'read' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('renders nothing before the slot injects its dependencies', () => {
     const uninjected = {} as ModelsSectionProps
     render(<ModelsSection {...uninjected} />)

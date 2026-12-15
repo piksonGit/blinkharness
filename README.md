@@ -34,6 +34,8 @@ For updates, run `git pull --ff-only`, rebuild and replace your local copy. If p
 
 Building requires no API key. In **Account and credits**, sign in or register, then connect models. The client creates or reuses a server key under your account and stores credentials locally. Model requests, including selected context, go to the configured provider and may consume credits. Availability and pricing depend on your account. Review tool permissions before granting file or command access. See [account behavior](packages/account/new-api-account/README.md) and [desktop packaging](apps/desktop/packaging/README.md).
 
+To connect without an API Router account, choose **Use your own API** below the sign-in or balance panel. Enter the provider’s Base URL and API key, then fetch the model list or enter a model ID and save. Select the model in chat. Manage the connection in **Models**. Only send a key to a trusted endpoint. Prefer HTTPS for remote providers.
+
 ## Attribution
 
 An independent derivative of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/tree/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87). Upstream package names and technical references remain in the source. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
