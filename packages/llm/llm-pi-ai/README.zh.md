@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+使用 API Router 账号时，GPT Image 2、2.5 和 2.6 的 Flare 与 Sunburst 版本以及 Gemini Nano Banana 3 仅向画图接口提交一次最新的用户文字。客户端在首轮追加的运行环境、技能目录和时间信息不会进入画图提示词。请在链接失效前保存原图。若请求中断，请先核对账号用量再手动重试。
+
 当组合需要通过 pi-ai 的提供方目录、或通过 pi-ai 已安装目录未描述的网关路由模型请求时挂载本插件。`providers` 字典配置本条目自己的路由：每个键都是请求用 `GenerateOptions.provider` 选择的提供方路由名。需要添加路由而又不重写该字典的配置层，改为写一个[提供方条目](#add-a-route-from-another-composition-layer)。
 
 适配器接受 LLM 服务的[仅供请求使用的 user 输入](../llm/README.zh.md#use-this-package)，并可将其与持久历史混用。user 身份与来源不会进入 pi-ai 内容；assistant 回放元数据和工具调用关联仍由持久消息携带。

@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+On the API Router account route, GPT Image 2, the 2.5 and 2.6 Flare and Sunburst variants, and Gemini Nano Banana 3 submit the latest user text to the image generation endpoint once. The prompt excludes runtime context, the skill catalog and time details appended by the desktop client. Save the original before its link expires. Check account usage before manually repeating an interrupted request.
+
 Mount this plugin when a composition routes model requests through pi-ai's provider catalogs or through gateways that pi-ai's installed catalog does not describe. The `providers` dictionary configures the routes of the row itself: each key is the provider route name a request selects with `GenerateOptions.provider`. A composition layer that adds a route without restating that dictionary writes a [provider row](#add-a-route-from-another-composition-layer) instead.
 
 The adapter accepts the LLM service's [request-only user inputs](../llm/README.md#use-this-package) alongside durable history. User identity and attribution do not enter pi-ai content; assistant replay metadata and tool-call correlation remain attached to durable messages.
