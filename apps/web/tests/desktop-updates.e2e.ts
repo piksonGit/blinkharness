@@ -22,7 +22,7 @@ describe('web e2e: Desktop update workspace chrome', () => {
     try {
       const browser = await chromium.launch()
       try {
-        const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale })
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale, colorScheme: locale === 'en-US' ? 'dark' : 'light' })
         await page.addInitScript(() => {
           let current: Presentation = { phase: 'idle' }
           const listeners = new Set<(state: Presentation) => void>()
@@ -47,6 +47,7 @@ describe('web e2e: Desktop update workspace chrome', () => {
           await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
           await page.waitForSelector('[class*="frame"]')
           await expect.poll(() => page.evaluate(() => (window as FixtureWindow).updateFixture.listeners.size)).toBe(1)
+          await page.getByRole('button', { name: locale === 'zh-CN' ? '稍后配置' : 'Configure later', exact: true }).first().click()
           const availableLabel = locale === 'zh-CN' ? '新版本' : 'Update'
           const retryLabel = locale === 'zh-CN' ? '重试更新' : 'Retry update'
           const errorDetail = locale === 'zh-CN' ? '下载更新失败，请重试。' : 'Could not download the update. Please try again.'
@@ -58,13 +59,22 @@ describe('web e2e: Desktop update workspace chrome', () => {
             (window as FixtureWindow).updateFixture.publish(value)
           }, state)
           const opens = async () => page.evaluate(() => (window as FixtureWindow).updateFixture.opens)
+          const feedback = page.getByRole('link', { name: locale === 'zh-CN' ? '反馈' : 'Feedback', exact: true })
+          await feedback.waitFor()
+          expect(await feedback.getAttribute('href')).toBe('mailto:contact_harness@blinkwiseai.com')
+          expect(await feedback.getAttribute('target')).toBe('_blank')
+          await page.screenshot({ path: join(evidence, 'feedback.png') })
           await publish(available)
           const update = page.getByRole('button', { name: availableLabel, exact: true })
           await update.waitFor()
           expect(await opens()).toBe(0)
+          const noticeColor = await update.locator('[data-available]').evaluate(element => getComputedStyle(element).backgroundColor)
+          expect(noticeColor).toMatch(/^rgb\(2\d\d, \d{1,2}, \d{1,2}\)$/u)
           const geometry = await update.boundingBox()
           expect(geometry).not.toBeNull()
           expect(geometry!.x).toBeLessThan(350)
+          const feedbackBox = await feedback.boundingBox()
+          expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(geometry!.x)
           expect(geometry!.y).toBeGreaterThan(650)
           await page.screenshot({ path: join(evidence, 'available.png') })
           await update.click()
@@ -86,10 +96,16 @@ describe('web e2e: Desktop update workspace chrome', () => {
           const toggle = page.getByRole('button', { name: expand, exact: true })
           const badge = toggle.getByRole('img', { name: '58%', exact: true })
           await badge.waitFor()
+          expect(await feedback.isVisible()).toBe(true)
           await expect.poll(() => downloading.count()).toBe(0)
           expect(await page.getByRole('img', { name: '58%', exact: true }).count()).toBe(1)
           const updateBackground = await badge.evaluate(element => getComputedStyle(element).backgroundColor)
           await page.screenshot({ path: join(evidence, 'collapsed.png') })
+
+          await publish(available)
+          const notice = toggle.getByRole('img', { name: availableLabel, exact: true })
+          expect(await notice.evaluate(element => getComputedStyle(element).backgroundColor)).toBe(noticeColor)
+          await page.screenshot({ path: join(evidence, 'collapsed-available.png') })
 
           const error = presentDesktopUpdate({ phase: 'error', version, failedOperation: 'download', message: 'HTTP 503' })
           await publish(error)

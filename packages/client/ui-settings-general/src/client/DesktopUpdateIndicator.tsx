@@ -73,12 +73,13 @@ export function DesktopUpdateIndicator({ wide, hidden, t, view, onOpen }: {
   const label = failed ? retryLabel : copy.label
   const error = failed || state?.phase === 'error' || state?.configurationError !== undefined
   const busy = opening || (state !== undefined && state.configurationError === undefined && BUSY_PHASES.has(state.phase))
+  const available = !error && !busy && state?.phase === 'available'
   const disabled = opening || (busy && state?.phase !== 'downloading')
   return <Tooltip label={failed ? retryLabel : copy.detail} side="top">
     <button type="button" className={css.indicator}
       aria-label={label} aria-disabled={disabled} onClick={() => { if (!disabled) onOpen() }}>
       <span className={css.icon} aria-hidden="true">
-        {error ? <span className={css.errorDot} />
+        {error || available ? <span className={css.dot} data-available={available || undefined} />
           : busy ? <IconLoadingOutlineRegular className={css.spinner} size={14} /> : <IconDownloadOutlineRegular size={14} />}
       </span>
       <span className={!error && state?.phase === 'downloading' ? css.progress : undefined}>{label}</span>
@@ -91,7 +92,7 @@ type BadgeProps = PropsRuntime<'sidebar.toggle.badge'> & PropsLocale<'settings'>
 
 /**
  * @param props - Framework-bound carrier and connection state.
- * @returns A non-interactive brand-blue notification on the sidebar expand button.
+ * @returns A non-interactive status dot on the sidebar expand button.
  */
 export function DesktopUpdateBadge({ useDesktopUpdate, useConnectionState, t }: BadgeProps) {
   const { presentation: state, failed } = useDesktopUpdate(value => value)
@@ -102,6 +103,7 @@ export function DesktopUpdateBadge({ useDesktopUpdate, useConnectionState, t }: 
   const copy = state === undefined ? { label: retryLabel, detail: retryLabel } : updateCopy(state, t)
   const label = failed ? retryLabel : copy.label
   return <Tooltip label={failed ? label : copy.detail} side="right">
-    <span role="img" aria-label={label} className={css.badge} />
+    <span role="img" aria-label={label} className={css.badge}
+      data-available={(!failed && state?.configurationError === undefined && state?.phase === 'available') || undefined} />
   </Tooltip>
 }

@@ -4,6 +4,8 @@
 
 [官网](https://harness.blinkwiseai.com/) · [安全说明](SAFETY.zh.md)
 
+[macOS（Apple 芯片，DMG）](https://harness.blinkwiseai.com/download/mac) · [Windows x64（便携 ZIP）](https://harness.blinkwiseai.com/download/windows) · [SHA-256 校验值](https://harness.blinkwiseai.com/SHA256SUMS.txt) · [GitHub 发布页](https://github.com/piksonGit/blinkharness/releases)
+
 从源码构建 macOS 或 Windows AI 桌面助手。客户端通过 [API Router](https://apirouter.ai/) 提供注册、登录、模型调用和充值功能。仓库包含桌面客户端和本地运行环境，账号服务、支付处理和模型推理由远端服务提供。
 
 > **登录 API Router 后，请点击「连接模型」。** 打开「账号与余额」→「模型接入」→「连接模型」。看到「模型已同步」后，回到对话，在模型选择器中选择「New API」下的模型。仅登录或充值不会自动同步模型。

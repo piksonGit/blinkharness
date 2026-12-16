@@ -28,7 +28,7 @@ A new account-model sign-in-required event displays “Model unavailable. Please
 <a id="use-this-package"></a>
 ## Use this package
 
-With New API configured, the sidebar opens **Account and credits** in the workspace. The DeepSeek authorization dialog, Platform views and account stream below apply only without New API.
+With New API configured, the sidebar opens **Account and credits** in the workspace. **Feedback** beside it opens a blank email to `contact_harness@blinkwiseai.com` in your default mail app. Hover over the paper plane to see the address. The DeepSeek authorization dialog, Platform views and account stream below apply only without New API.
 
 Settings, feedback and sign-in actions use 14px shared Regular icons with 1px strokes. The package-local logout icon uses the same size and fixed stroke weight without a separately positioned inner SVG. The sign-in dialog aligns the trailing edges of its close button and footer actions with a shared 24px inset.
 

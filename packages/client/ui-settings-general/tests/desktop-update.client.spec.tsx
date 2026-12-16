@@ -64,6 +64,7 @@ it('keeps the newest event, hides for connection priority, and invokes only the 
   try {
     await f.emit(available)
     await act(async () => { f.status.resolve({ phase: 'idle' }) })
+    expect(screen.getByRole('button', { name: '新版本' }).querySelector('[data-available]')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '新版本' }))
     await act(async () => {})
     expect(f.open).toHaveBeenCalledOnce()

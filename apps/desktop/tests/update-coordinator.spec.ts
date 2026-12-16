@@ -47,7 +47,7 @@ describe('desktop release metadata', () => {
 const coordinators: InstanceType<typeof DesktopUpdateCoordinator>[] = []
 afterEach(() => { for (const item of coordinators.splice(0)) item.dispose() })
 
-function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
+function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>, website = false) {
   const events = new EventEmitter()
   const checkForUpdates = vi.fn(async () => ({
     isUpdateAvailable: true,
@@ -66,7 +66,7 @@ function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version 
   const updater = Object.assign(events, { checkForUpdates, downloadUpdate, quitAndInstall }) as unknown as AppUpdater
   const coordinator = new DesktopUpdateCoordinator(
     (state) => { states.push(state); return state },
-    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard,
+    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard, undefined, website,
   )
   coordinators.push(coordinator)
   return { coordinator, updater, events, states, checkForUpdates, downloadUpdate, quitAndInstall, beforeRestart, downloadResult }
@@ -448,4 +448,34 @@ it('does not diagnose a filesystem cause from error wording alone', async () => 
   await f.coordinator.check()
   f.downloadUpdate.mockRejectedValueOnce(new Error('ENOSPC or EACCES in a remote response'))
   expect((await f.coordinator.download('1.1.0-rc.2')).downloadFailure).toBeUndefined()
+})
+
+describe('desktop website release notices', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it.each([
+    ['1.0.9', 'idle'], ['1.1.0-alpha.1', 'idle'], ['1.1.0-alpha.2', 'available'],
+    ['1.1.0', 'available'], ['1.10.0', 'available'], ['<html>', 'error'],
+  ])('compares %s against the installed prerelease without downloading', async (version, phase) => {
+    const request = vi.fn(async () => new Response(version + '\n'))
+    vi.stubGlobal('fetch', request)
+    const f = fixture('stable', undefined, undefined, true)
+    const state = await f.coordinator.check()
+    expect(state.phase).toBe(phase)
+    expect(request).toHaveBeenCalledWith(new URL('https://harness.blinkwiseai.com/desktop-version.txt'),
+      expect.objectContaining({ redirect: 'error', credentials: 'omit', cache: 'no-store' }))
+    expect(f.checkForUpdates).not.toHaveBeenCalled()
+    expect(f.downloadUpdate).not.toHaveBeenCalled()
+  })
+
+  it('keeps the last notice after an automatic HTTP failure and reports a manual failure', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response('2.0.0')))
+    const f = fixture('stable', undefined, undefined, true)
+    await f.coordinator.check()
+    await f.coordinator.check()
+    expect(f.coordinator.state).toEqual({ phase: 'available', version: '2.0.0' })
+    await f.coordinator.check(true)
+    expect(f.coordinator.state).toMatchObject({ phase: 'error', failedOperation: 'check' })
+  })
 })

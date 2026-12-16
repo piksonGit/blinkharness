@@ -188,6 +188,7 @@ const harness = await vi.hoisted(async () => {
   }
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true,
+    setName: vi.fn(),
     name: 'Desktop test',
     whenReady: () => Promise.resolve(),
     getLocale: (): string => 'en-US',
@@ -276,6 +277,7 @@ const harness = await vi.hoisted(async () => {
     get hostStarted() { return hostStarted }, get navigated() { return navigated },
     get dialogShown() { return dialogShown }, get quitCompleted() { return quitCompleted },
     get policyBlocked() { return policyBlocked },
+    websiteUpdates: false,
     packageChannel: undefined as string | undefined,
     get embeddedPolicy() { return embeddedPolicy },
     set embeddedPolicy(value: unknown) { embeddedPolicy = value },
@@ -311,6 +313,7 @@ const harness = await vi.hoisted(async () => {
       preparing = deferred(); prepared = deferred(); hostStarted = deferred()
       navigated = deferred(); dialogShown = deferred(); quitCompleted = deferred()
       policyBlocked = deferred()
+      harness.websiteUpdates = false
       harness.packageChannel = undefined
       embeddedPolicy = undefined
       fileDrag.install.mockReset()
@@ -365,7 +368,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return { ...original, readFile: vi.fn((path: Parameters<typeof original.readFile>[0], encoding?: 'utf8') => {
     if (path === join('desktop-test-app', 'package.json')) {
       return Promise.resolve(JSON.stringify({ dshDesktopAppId: 'com.deepseek.dsh', dshMandatoryUpdatePolicy: harness.embeddedPolicy,
-        dshDesktopUpdateChannel: harness.packageChannel }))
+        dshWebsiteUpdates: harness.websiteUpdates, dshDesktopUpdateChannel: harness.packageChannel }))
     }
     return encoding === undefined ? original.readFile(path) : original.readFile(path, encoding)
   }) }
@@ -397,7 +400,7 @@ vi.mock('../src/update-dialog.ts', () => ({ DesktopUpdateDialog: class {
   readonly focus = harness.shellDialog.focus
   dispose() {}
 } }))
-vi.mock('../src/update-coordinator.ts', () => ({ DesktopUpdateCoordinator: class {
+vi.mock('../src/update-coordinator.ts', () => ({ DESKTOP_DOWNLOAD_PAGE: 'https://harness.blinkwiseai.com/', DesktopUpdateCoordinator: class {
   selectedChannel: 'nightly' | 'stable' | 'develop' = 'nightly'
   revision = 0
   configurationFailure: 'startup' | 'cleanup' | undefined
@@ -969,7 +972,7 @@ describe('desktop main startup', () => {
     await vi.advanceTimersByTimeAsync(0)
     const zh = locale === 'zh-CN'
     expect(harness.dialog.showMessageBox).toHaveBeenLastCalledWith(expect.objectContaining({
-      type: 'info', title: zh ? '关于 DeepSeek Harness' : 'About DeepSeek Harness', message: 'DeepSeek Harness',
+      type: 'info', title: zh ? '关于 blinkharness' : 'About blinkharness', message: 'blinkharness',
       detail: zh ? '版本 V1.0.0' : 'Version V1.0.0', buttons: [zh ? '确定' : 'OK'], cancelId: 0,
     }))
     // A dialog that cannot open is logged, not surfaced as an unhandled rejection.
@@ -1150,6 +1153,18 @@ describe('desktop main startup', () => {
     harness.dialog.showMessageBox.mockResolvedValue({ response: 1 })
     await invoke(DESKTOP_IPC.updatesOpen, 'app')
     expect(testAuth.login).not.toHaveBeenCalled()
+  })
+
+  it.each([0, 1])('opens only the confirmed website notice for response %i', async (response) => {
+    harness.websiteUpdates = true
+    await readyForUpdate()
+    harness.openExternal.mockClear()
+    harness.dialog.showMessageBox.mockResolvedValue({ response })
+    harness.updateState = { phase: 'available', version: '2.0.0' }
+    await invoke(DESKTOP_IPC.updatesOpen, 'app')
+    expect(harness.openExternal.mock.calls).toEqual(response === 0 ? [['https://harness.blinkwiseai.com/']] : [])
+    expect(harness.updateDownload).not.toHaveBeenCalled()
+    expect(harness.updateInstall).not.toHaveBeenCalled()
   })
 
   it('does not require gateway login to download an already available ordinary update', async () => {
@@ -1478,7 +1493,7 @@ describe('desktop main startup', () => {
     expect(() => handler(event, 'application', NaN, 34)).toThrow('invalid popup request')
     const application = handler(event, 'application', 48, 34)
     expect(harness.menu.buildFromTemplate.mock.lastCall![0].map(item => item.label ?? item.type)).toEqual([
-      '关于 DeepSeek Harness', 'separator', '设置…', 'separator', '检查更新…', '管理 dsh 命令…', 'separator', zh.toggleDevToolsMenu, 'separator', '退出',
+      '关于 blinkharness', 'separator', '设置…', 'separator', '检查更新…', '管理 dsh 命令…', 'separator', zh.toggleDevToolsMenu, 'separator', '退出',
     ])
     expect(harness.popup.mock.lastCall![0]).toMatchObject({ window, x: 48, y: 34 })
     expect(harness.popup.mock.lastCall![0].callback).toBeTypeOf('function')
@@ -1747,6 +1762,21 @@ describe('desktop main startup', () => {
     harness.menu.mockClear()
     window.webContents.emit('context-menu', {}, { isEditable: false, selectionText: '', editFlags })
     expect(harness.menu).not.toHaveBeenCalled()
+  })
+
+  it('opens only the feedback mailbox and shows its address when no mail handler is available', async () => {
+    await readyForUpdate()
+    const openWindow = harness.windows[0]!.webContents.setWindowOpenHandler.mock.calls[0]![0] as
+      (details: { url: string }) => { action: string }
+    const url = 'mailto:contact_harness@blinkwiseai.com'
+    harness.openExternal.mockClear()
+    harness.openExternal.mockRejectedValueOnce(new Error('No mail handler'))
+    for (const target of ['mailto:other@example.com', url + '?bcc=other@example.com', url]) {
+      expect(openWindow({ url: target })).toEqual({ action: 'deny' })
+    }
+    await vi.advanceTimersByTimeAsync(0)
+    expect(harness.openExternal.mock.calls).toEqual([[url]])
+    expect(harness.dialog.showErrorBox).toHaveBeenCalledWith(expect.any(String), 'contact_harness@blinkwiseai.com')
   })
 
   it('opens message links externally while retaining same-origin application navigation', async () => {

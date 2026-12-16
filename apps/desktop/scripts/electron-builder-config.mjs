@@ -122,6 +122,8 @@ export function createElectronBuilderConfig(
       author: { name: 'Blinkwise AI' },
       productName: 'blinkharness',
       dshDesktopAppId: appId,
+      ...unsigned && ((resolvedPlatform === 'darwin' && resolvedArch === 'arm64') || (resolvedPlatform === 'win32' && resolvedArch === 'x64'))
+        ? { dshWebsiteUpdates: true } : {},
       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
       ...buildVersion === productVersion ? {} : { version: buildVersion },

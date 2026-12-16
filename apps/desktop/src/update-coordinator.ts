@@ -16,10 +16,14 @@ import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
 
 const { autoUpdater } = electronUpdater
 
+/** The website can announce a version but cannot supply an executable or redirect target. */
+export const DESKTOP_DOWNLOAD_PAGE = 'https://harness.blinkwiseai.com/'
+
 /** Owns one updater target until its download and installation settle. */
 export class DesktopUpdateCoordinator {
   private current: DesktopUpdateState = { phase: 'idle' }
   private release: { kind: 'none' } | { kind: 'checked' | 'downloaded' | 'handed-off'; version: string } = { kind: 'none' }
+  private readonly lifetime = new AbortController()
   private disposed = false
   private generation = 0
   private switching = 0
@@ -58,6 +62,7 @@ export class DesktopUpdateCoordinator {
    * @param downloadResult - Once per completed download attempt, including platform preparation failures.
    * @param channel - Initial runtime channel; omitted test/local callers retain nightly.
    * @param discard - Clears settled library targets and platform resources before another channel is used.
+   * @param websiteUpdates - Check the public version only, without preparing an installable release.
    * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
    */
   constructor(
@@ -74,6 +79,7 @@ export class DesktopUpdateCoordinator {
       readonly unlocked: boolean
       readonly bundledDshVersion?: string
     },
+    private readonly websiteUpdates = false,
   ) {
     if (updater === autoUpdater) {
       // electron-updater omits this internal transport property from its public declarations.
@@ -250,6 +256,7 @@ export class DesktopUpdateCoordinator {
   /** Remove owned listeners and prevent pending library operations from publishing into closed UI. */
   dispose(): void {
     this.disposed = true
+    this.lifetime.abort()
     this.updater.off('download-progress', this.onProgress)
     this.updater.off('update-downloaded', this.onDownloaded)
     // Pending updater promises can still emit EventEmitter errors during shutdown.
@@ -291,6 +298,20 @@ export class DesktopUpdateCoordinator {
     const generation = this.generation
     try {
       this.assertLive()
+      if (this.websiteUpdates) {
+        const response = await fetch(new URL('desktop-version.txt', DESKTOP_DOWNLOAD_PAGE), {
+          redirect: 'error', cache: 'no-store', credentials: 'omit',
+          signal: AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(10_000)]),
+        })
+        if (!response.ok) {
+          await response.body?.cancel()
+          throw new Error(`desktop update: website returned HTTP ${response.status}`)
+        }
+        const version = (await response.text()).trim()
+        if (generation !== this.generation || this.disposed) return this.current
+        if (valid(version) === null) throw new Error('desktop update: website version is invalid')
+        return this.setState(gt(version, this.currentVersion()) ? { phase: 'available', version } : { phase: 'idle' })
+      }
       if (!this.enabled()) throw new Error('desktop update: this application has no packaged update source')
       const result = await this.updater.checkForUpdates()
       if (generation !== this.generation || this.disposed) return this.current

@@ -4,6 +4,8 @@ English | [中文](README.zh.md)
 
 [Website](https://harness.blinkwiseai.com/) · [Safety](SAFETY.md)
 
+[macOS (Apple silicon, DMG)](https://harness.blinkwiseai.com/download/mac) · [Windows x64 (portable ZIP)](https://harness.blinkwiseai.com/download/windows) · [SHA-256 checksums](https://harness.blinkwiseai.com/SHA256SUMS.txt) · [GitHub releases](https://github.com/piksonGit/blinkharness/releases)
+
 Build a desktop AI assistant for macOS or Windows. The client connects to [API Router](https://apirouter.ai/) for registration, sign-in, model access and credit purchases. The source includes the desktop client and its local runtime. Hosted accounts, payment processing and model inference run separately.
 
 > **After signing in to API Router, click Connect models.** Open **Account and credits → Model access → Connect models**. Once the sync finishes, select **New API** in the chat model picker and choose a model. Signing in or buying credits alone does not sync models.

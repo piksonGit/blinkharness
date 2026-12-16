@@ -1,7 +1,7 @@
 /** Sidebar account launcher and locally authoritative sign-out action. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Toast, Menu, IconEllipsisOutlineMedium, IconPaperPlaneOutlineRegular, IconSettingsOutlineRegular, IconUserOutlineRegular,
+  Toast, Menu, Tooltip, IconEllipsisOutlineMedium, IconPaperPlaneOutlineRegular, IconSettingsOutlineRegular, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AccountSectionInjected } from './AccountSection.tsx'
@@ -11,6 +11,8 @@ import { LogoutIcon } from './LogoutIcon.tsx'
 import { AccountAvatar } from './AccountAvatar.tsx'
 import type {} from './account-ui.ts'
 import css from './AccountMenu.module.css'
+
+const FEEDBACK_EMAIL = 'contact_harness@blinkwiseai.com'
 
 /** Account launcher composed by the settings shell. */
 export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
@@ -24,7 +26,13 @@ export function WorkspaceAccountMenu({ wide, openSettings, settingsShortcut, t }
   PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'>) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  return <div className={css.root}>
+  const closeMenu = useCallback(() => { setOpen(false) }, [])
+  const selectMenuItem = useCallback((id: string) => {
+    closeMenu()
+    trigger.current?.focus()
+    openSettings(id === 'account' ? 'account' : undefined)
+  }, [closeMenu, openSettings])
+  return <div className={css.root} data-workspace={wide ? 'wide' : 'rail'}>
     <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={css.signedOutMenu}
       anchor={<button type="button" ref={trigger} className={css.trigger} data-collapsed={!wide} data-signed-out="true"
         aria-label={t('menu')} aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
@@ -36,12 +44,14 @@ export function WorkspaceAccountMenu({ wide, openSettings, settingsShortcut, t }
         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,
           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
       ]}
-      onClose={() => { setOpen(false) }}
-      onSelect={id => {
-        setOpen(false)
-        trigger.current?.focus()
-        openSettings(id === 'account' ? 'account' : undefined)
-      }} />
+      onClose={closeMenu} onSelect={selectMenuItem} />
+    <Tooltip label={FEEDBACK_EMAIL} side={wide ? 'top' : 'right'}>
+      <a className={css.feedback} aria-label={t('workspaceFeedback')} href={`mailto:${FEEDBACK_EMAIL}`}
+        target="_blank" rel="noopener noreferrer">
+        <IconPaperPlaneOutlineRegular size={14} />
+        {wide && <span className={css.label}>{t('workspaceFeedback')}</span>}
+      </a>
+    </Tooltip>
   </div>
 }
 

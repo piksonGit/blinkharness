@@ -50,6 +50,6 @@ it.each(['stable', 'develop', 'nightly'] as const)('accepts a %s prerelease in a
     DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
     DSH_DESKTOP_UNSIGNED: '1',
   }, 'win32', 'x64')
-  expect(config.extraMetadata).toMatchObject({ version })
+  expect(config.extraMetadata).toMatchObject({ version, dshWebsiteUpdates: true })
   expect(config.publish).toBeNull()
 })
