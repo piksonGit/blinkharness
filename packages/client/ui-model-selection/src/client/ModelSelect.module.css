@@ -7,6 +7,7 @@
    12px caption chevron; 28px chip height matches the sibling Plan /
    Read-only selects in the same tool row. */
 .trigger {
+  position: relative;
   anchor-name: var(--dsh-model-anchor);
   display: flex;
   align-items: center;

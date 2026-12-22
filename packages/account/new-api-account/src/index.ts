@@ -26,6 +26,8 @@ export interface Config {
   cashierOrigin?: string
   /** Deadline in milliseconds for each upstream request. */
   requestTimeoutMs?: number
+  /** Interval between automatic catalog checks for connected API Router profiles. */
+  modelCheckIntervalMs?: number
 }
 
 const Config = Schema.object({
@@ -33,6 +35,7 @@ const Config = Schema.object({
   responsesModels: Schema.array(Schema.string()).default([]),
   imageInputModels: Schema.array(Schema.string()).default([]),
   cashierOrigin: Schema.string().default(''),
+  modelCheckIntervalMs: Schema.number().min(60000).max(2147483647).default(6 * 60 * 60 * 1000),
   requestTimeoutMs: Schema.number().min(1).max(120000).default(30000),
 })
 
@@ -124,6 +127,9 @@ export class NewApiAccount extends TypertRemoteService {
     this.imageInputModels = new Set(settings.imageInputModels)
     if (this.api) ctx.on('webserver/index-inject', (table) => {
       table.push({ kind: 'global', name: '__DSH_NEW_API_ACCOUNT__', value: true })
+      if (this.api === 'https://apirouter.ai') {
+        table.push({ kind: 'global', name: '__DSH_MODEL_CHECK_MS__', value: settings.modelCheckIntervalMs })
+      }
     })
     this.pay = origin(settings.cashierOrigin) || this.api
     if (this.pay && !this.api) throw new Error('Configure New API origin before cashierOrigin')
@@ -143,6 +149,10 @@ export class NewApiAccount extends TypertRemoteService {
   @Remote
   async perform(action: AccountAction): Promise<AccountResult> {
     if (!this.api) return { kind: 'disabled' }
+    // Background catalog reads must not block interactive login or checkout.
+    if (action.kind === 'checkModels') {
+      try { return await this.checkModels() } catch { return { kind: 'failed', reason: 'models' } }
+    }
     if (this.active) return { kind: 'failed', reason: 'busy' }
     this.active = this.run(action).catch((error: unknown): AccountResult => {
       switch (action.kind) {
@@ -307,33 +317,7 @@ export class NewApiAccount extends TypertRemoteService {
         amount: item.payment_amount, currency: item.payment_currency,
       })) }
     }
-    if (action.kind === 'connect') {
-      const key = await this.modelKey(token)
-      const entries = z.array(z.object({ id: z.string().min(1), supported_endpoint_types: z.array(z.string()).nullish() }))
-        .parse((await this.request('/v1/models', key)).data)
-      const models = [...new Set(entries.filter(item => !item.supported_endpoint_types?.length
-        || item.supported_endpoint_types.includes('openai')).map(item => item.id))]
-      if (!models.length) throw new Error('No chat models')
-      await this.ctx.credentials.set(ref, key)
-      // A normal key cannot see video-only channels. Never switch the chat key's group.
-      if (this.api === 'https://apirouter.ai') {
-        const videoRef = credentialRef(ref + '_VIDEO')
-        try {
-          const videoKey = await this.modelKey(token, 'seedance-video')
-          const catalog = z.array(z.object({ id: z.string() })).parse((await this.request('/v1/models', videoKey)).data)
-          const supported = new Set(['seedance-2.6', 'seedance-2.6-flash', 'seedance-2.5-flash',
-            'muse-video-2.0', 'kling-4.5-preview_k1', 'happywan-prime'])
-          await this.ctx.credentials.set(videoRef, videoKey)
-          for (const { id } of catalog) if (supported.has(id) && !models.includes(id)) models.push(id)
-        } catch {
-          // Keep chat and image generation available when this account lacks video access.
-          await this.ctx.credentials.unset(videoRef)
-        }
-      }
-      const responsesModels = models.filter(id => this.responsesModels.has(id))
-      const imageInputModels = models.filter(id => this.imageInputModels.has(id))
-      return { kind: 'models', models, responsesModels, imageInputModels, apiKeyEnv: ref, baseURL: this.api + '/v1' }
-    }
+    if (action.kind === 'connect') return this.catalog(ref, await this.modelKey(token), token)
     const user = z.object({ id: z.literal(saved.user), username: z.string(), quota: z.number() })
       .parse((await this.request('/api/user/self', token)).data)
     // A missing display ratio must not hide a verified raw balance.
@@ -343,6 +327,49 @@ export class NewApiAccount extends TypertRemoteService {
     return { kind: 'account', login, username: user.username, quota: user.quota, origin: this.api,
       ...policy?.success ? { quotaPerDollar: policy.data.quota_per_unit } : {},
     }
+  }
+
+  private async checkModels(): Promise<AccountResult> {
+    if (this.api !== 'https://apirouter.ai') return { kind: 'disabled' }
+    const record = await this.ctx.credentials.readRecord(this.key)
+    if (record?.kind !== 'grant') return { kind: 'anonymous', origin: this.api }
+    const { login } = grant.parse(record.payload)
+    const ref = credentialRef('DSH_NEW_API_' + login.replaceAll('-', '').toUpperCase())
+    const key = (await this.ctx.credentials.resolve(ref))?.value
+    if (!key) return { kind: 'disabled' }
+    const result = await this.catalog(ref, key)
+    const current = await this.ctx.credentials.readRecord(this.key)
+    return current?.kind === 'grant' && grant.parse(current.payload).login === login ? result : { kind: 'disabled' }
+  }
+
+  // Only explicit Connect requests supply a dashboard token and may provision keys.
+  private async catalog(ref: ReturnType<typeof credentialRef>, key: string, token?: string): Promise<AccountResult> {
+    const entries = z.array(z.object({ id: z.string().min(1), supported_endpoint_types: z.array(z.string()).nullish() }))
+      .parse((await this.request('/v1/models', key)).data)
+    const models = [...new Set(entries.filter(item => !item.supported_endpoint_types?.length
+      || item.supported_endpoint_types.includes('openai')).map(item => item.id))]
+    if (!models.length) throw new Error('No chat models')
+    if (token) await this.ctx.credentials.set(ref, key)
+    // A normal key cannot see video-only channels. Never switch the chat key's group.
+    if (this.api === 'https://apirouter.ai') {
+      const videoRef = credentialRef(ref + '_VIDEO')
+      try {
+        const videoKey = token ? await this.modelKey(token, 'seedance-video') : (await this.ctx.credentials.resolve(videoRef))?.value
+        if (videoKey) {
+          const catalog = z.array(z.object({ id: z.string() })).parse((await this.request('/v1/models', videoKey)).data)
+          const supported = new Set(['seedance-2.6', 'seedance-2.6-flash', 'seedance-2.5-flash',
+            'muse-video-2.0', 'kling-4.5-preview_k1', 'happywan-prime'])
+          if (token) await this.ctx.credentials.set(videoRef, videoKey)
+          for (const { id } of catalog) if (supported.has(id) && !models.includes(id)) models.push(id)
+        }
+      } catch {
+        // Keep chat and image generation available when this account lacks video access.
+        if (token) await this.ctx.credentials.unset(videoRef)
+      }
+    }
+    const responsesModels = models.filter(id => this.responsesModels.has(id))
+    const imageInputModels = models.filter(id => this.imageInputModels.has(id))
+    return { kind: 'models', models, responsesModels, imageInputModels, apiKeyEnv: ref, baseURL: this.api + '/v1' }
   }
 
   private async modelKey(token: string, group?: 'seedance-video') {

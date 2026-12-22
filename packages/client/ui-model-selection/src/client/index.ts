@@ -195,6 +195,7 @@ export function apply(ctx: ClientContext): void {
       children: {
         'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
         'conversation.input.model.options': { kind: 'list', scope: 'session' },
+        'conversation.input.model.updates': { kind: 'single', scope: 'session', inline: true },
         'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
       },
       inject: (sessionId): ModelSelectInjected => {

@@ -55,7 +55,9 @@ export function NewApiCard({ perform, write, revision, existing, connected, t }:
   const amountHint = useId()
   const passwordId = useId()
   const [draft, setDraft] = useState('')
-  const [method, setMethod] = useState<'alipay' | 'wechat' | 'card'>('wechat')
+  const english = /^en(?:-|$)/i.test(document.documentElement.lang)
+  const [selectedMethod, setMethod] = useState<'alipay' | 'wechat' | 'card'>()
+  const method = selectedMethod ?? (english ? 'card' : 'wechat')
   useEffect(() => {
     let current = true
     void perform({ kind: 'read' }).then((result) => {
@@ -310,9 +312,10 @@ export function NewApiCard({ perform, write, revision, existing, connected, t }:
                         const value = event.target.value
                         if (value === 'alipay' || value === 'wechat' || value === 'card') setMethod(value)
                       }}>
+                      {english && <option value="card">{t('newCard')}</option>}
                       <option value="wechat">{t('newWechat')}</option>
                       <option value="alipay">{t('newAli')}</option>
-                      <option value="card">{t('newCard')}</option>
+                      {!english && <option value="card">{t('newCard')}</option>}
                     </select>
                   </label>
                 </div>

@@ -1155,6 +1155,22 @@ describe('desktop main startup', () => {
     expect(testAuth.login).not.toHaveBeenCalled()
   })
 
+  it.each([0, 1])('gates GA launch reporting on the desktop privacy choice %i', async (response) => {
+    harness.websiteUpdates = true
+    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', send)
+    harness.dialog.showMessageBox.mockResolvedValue({ response })
+    await readyForUpdate()
+    const path = join(harness.app.getPath('userData'), 'ga-consent-v1')
+    await vi.waitFor(() => { expect(existsSync(path)).toBe(true) })
+    expect(harness.dialog.showMessageBox).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      cancelId: 1, defaultId: 1, buttons: ['Agree and enable analytics', 'Keep analytics off', 'Privacy notice', 'Terms of use'],
+    }))
+    expect(readFileSync(path, 'utf8') === 'off').toBe(response === 1)
+    const launches = send.mock.calls.filter(([url]) => url === 'https://harness.blinkwiseai.com/analytics/desktop')
+    expect(launches).toHaveLength(response === 0 ? 1 : 0)
+  })
+
   it.each([0, 1])('opens only the confirmed website notice for response %i', async (response) => {
     harness.websiteUpdates = true
     await readyForUpdate()

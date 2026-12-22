@@ -1,5 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
+import { LaunchAnalytics } from './launch-analytics.ts'
 import { installFileActions } from './file-actions.ts'
 import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
@@ -1312,6 +1313,42 @@ async function main(): Promise<void> {
       { role: 'hideOthers', label: currentDesktopLocale().messages.hideOtherApplications },
       { role: 'unhide', label: currentDesktopLocale().messages.showAllApplications }, { type: 'separator' }]
     : []
+  const launchAnalytics = websiteUpdates ? new LaunchAnalytics(app.getPath('userData')) : undefined
+  let privacyOpen = false
+  const showPrivacy = async (): Promise<void> => {
+    if (!launchAnalytics || privacyOpen || quitting) return
+    const owner = currentDialogWindow()
+    if (!owner || owner.isDestroyed()) return
+    privacyOpen = true
+    const cn = currentDesktopLocale().id === 'zh-CN'
+    const base = cn ? 'https://harness.blinkwiseai.com/zh/' : 'https://harness.blinkwiseai.com/'
+    try {
+      while (!isQuitting() && !owner.isDestroyed()) {
+        const { response } = await dialog.showMessageBox(owner, {
+          type: 'info', title: 'BlinkHarness',
+          message: cn ? '隐私声明与使用统计' : 'Privacy and usage analytics',
+          detail: cn
+            ? '同意后，BlinkHarness 每次启动时会通过官网向 Google Analytics 发送启动事件、操作系统、版本和随机安装标识。不会发送账号、对话、文件或密钥。拒绝不影响使用。可随时在应用菜单的“隐私与统计”中关闭。'
+            : 'If you agree, BlinkHarness sends a launch event, OS, version and random installation ID to Google Analytics through our website on each launch. No account details, chats, files or keys are included. You can continue without analytics or turn it off in the app menu.',
+          buttons: cn ? ['同意并开启统计', '不启用统计', '隐私声明', '用户协议']
+            : ['Agree and enable analytics', 'Keep analytics off', 'Privacy notice', 'Terms of use'],
+          defaultId: 1, cancelId: 1, noLink: true,
+        })
+        if (isQuitting() || owner.isDestroyed()) return
+        if (response === 2 || response === 3) {
+          await shell.openExternal(base + (response === 2 ? 'privacy/' : 'terms/'))
+          continue
+        }
+        launchAnalytics.choose(response === 0)
+        refreshApplicationMenu()
+        void launchAnalytics.launch(app.getVersion(), process.platform)
+        return
+      }
+    } catch (error) {
+      console.error('desktop: privacy preference unavailable', error)
+      dialog.showErrorBox('BlinkHarness', cn ? '未能保存选择，请在应用菜单重试。' : 'Could not save your choice. Try again in the app menu.')
+    } finally { privacyOpen = false }
+  }
   const applicationItems = (): MenuItemConstructorOptions[] => [
     // Windows has no system About panel; Electron's fallback is a plain
     // message box, so the shell shows its own dimmed dialog instead.
@@ -1323,6 +1360,22 @@ async function main(): Promise<void> {
     shortcuts.settingsMenuItem(currentDesktopLocale().messages.settingsMenu,
       enteredWorkspace && !isMandatory(), () => { focusPrimaryWindow() }),
     { type: 'separator' },
+    ...launchAnalytics ? [{
+      label: currentDesktopLocale().id === 'zh-CN' ? '隐私与统计…' : 'Privacy and analytics…',
+      click: () => { void showPrivacy() },
+    }, {
+      label: currentDesktopLocale().messages.launchAnalyticsMenu, type: 'checkbox' as const, checked: launchAnalytics.enabled,
+      click: () => {
+        refreshApplicationMenu()
+        if (!launchAnalytics.enabled) { void showPrivacy(); return }
+        try { launchAnalytics.choose(false) }
+        catch (error) {
+          console.error('desktop: analytics preference unavailable', error)
+          dialog.showErrorBox('BlinkHarness', currentDesktopLocale().id === 'zh-CN' ? '关闭失败，请重试。' : 'Could not disable analytics. Please retry.')
+        }
+        refreshApplicationMenu()
+      },
+    }] : [],
     { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
     ...process.platform === 'darwin' || process.platform === 'win32'
       ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
@@ -1579,6 +1632,7 @@ async function main(): Promise<void> {
     })().finally(() => { openingWelcome = undefined })
     return openingWelcome
   }
+  let privacyShown = false
   const openInitialWindow = async (): Promise<void> => {
     if (quitting || recovery.active) return
     const state = await readWelcomeState()
@@ -1594,6 +1648,11 @@ async function main(): Promise<void> {
       await showWelcome()
     } else {
       await enterWorkspace()
+    }
+    if (launchAnalytics && !privacyShown) {
+      privacyShown = true
+      if (launchAnalytics.needsConsent) void showPrivacy()
+      else void launchAnalytics.launch(app.getVersion(), process.platform)
     }
   }
   focusPrimaryWindow = () => {

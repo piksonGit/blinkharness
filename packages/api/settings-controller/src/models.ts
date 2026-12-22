@@ -104,6 +104,33 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+/**
+ * Router timestamps are identical. Prefer GPT, then families in catalog order.
+ * Compare numeric components only within a family and preserve ties.
+ */
+function routerChatCandidates(models: readonly { id: string }[]): string[] {
+  const groups = new Map<string, { id: string; version: number[] }[]>([['gpt', []]])
+  for (const { id } of models) {
+    const media = /(?:^|[-_/])(?:image|video|embedding|rerank|tts|whisper|audio|seedance|kling|happywan|nano-banana|sd)(?:[-_/]|$)/i
+    if (media.test(id)) continue
+    const name = id.slice(id.lastIndexOf('/') + 1).toLowerCase()
+    const family = /^[a-z]+/.exec(name)?.[0] ?? name
+    // Examples include gpt-6.1, claude-opus-5-5, deepseek-v4.1 and kimi-k3.
+    const match = /^[a-z_-]+(\d+(?:[.-]\d{1,3}(?!\d))*)/.exec(name)
+    const version = match?.[1] ? match[1].split(/[.-]/).map(Number) : []
+    const entries = groups.get(family) ?? []
+    entries.push({ id, version })
+    groups.set(family, entries)
+  }
+  return [...groups.values()].flatMap(entries => entries.sort((a, b) => {
+    for (let i = 0; i < Math.max(a.version.length, b.version.length); i++) {
+      const delta = (b.version[i] ?? 0) - (a.version[i] ?? 0)
+      if (delta) return delta
+    }
+    return 0
+  }).map(entry => entry.id))
+}
+
 /** Global model selection API over the LLM registry and the configured Agent default. */
 export class ModelController extends TypertRemoteService {
   static inject = ['llm', 'agentDefaultModel']
@@ -111,6 +138,51 @@ export class ModelController extends TypertRemoteService {
   /** @param ctx - Host context containing the model and configuration services. */
   constructor(ctx: Context) {
     super(ctx, 'modelController', { namespace: 'models' })
+  }
+
+  /** Initialize the live chat route only after the account provider has committed. */
+  async initializeRouterDefault(): Promise<void> {
+    const defaults = this.ctx.agentDefaultModel
+    const saved = defaults.currentSelection()
+    const provider = 'dsh-new-api'
+    const official = 'deepseek-official'
+    if (saved.provider !== provider && saved.provider !== official) return
+    const llm = this.ctx.llm
+    if (saved.provider === official) {
+      if (saved.model !== 'deepseek-flash' || saved.reasoningEffort !== undefined) return
+      // An authenticated DeepSeek route has its own usable catalog.
+      if (llm.listProviders().some(row => row.id === official) && (await llm.listModels(official)).length) return
+    }
+    const models = await llm.listModels(provider)
+    // Only resolve local call metadata here. Sync must not send paid test calls.
+    const retained = saved.provider === provider && models.some(row => row.id === saved.model)
+    if (retained) {
+      try {
+        await llm.resolveCallConfig(saved)
+        return
+      } catch {
+        // The model may still be listed after its route stopped resolving.
+      }
+    }
+    let selection: { provider: string; model: string } | undefined
+    for (const id of routerChatCandidates(models)) {
+      if (retained && id === saved.model) continue
+      const candidate = { provider, model: id }
+      try {
+        await llm.resolveCallConfig(candidate)
+        selection = candidate
+        break
+      } catch {
+        // One broken catalog entry must not prevent selection of the next.
+      }
+    }
+    if (!selection) throw new RemoteError('models/provider-models-unavailable',
+      'API Router has no available chat model', { provider })
+    const current = defaults.currentSelection()
+    if (current.provider !== saved.provider || current.model !== saved.model
+      || current.reasoningEffort !== saved.reasoningEffort) return
+    await defaults.saveSelection(selection)
+    this.ctx.emit('llm/models-updated', provider)
   }
 
   /**

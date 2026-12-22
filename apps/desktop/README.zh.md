@@ -8,6 +8,8 @@ description: "Desktop 在原生应用中运行 Harness 工作区。本参考文�
 
 ## 概述
 
+BlinkHarness 默认关闭启动统计。同意后，每次启动会通过 BlinkHarness 官网向 Google Analytics 发送操作系统、应用版本和随机安装标识。在应用菜单中关闭统计会清除本地标识并停止后续上报，不影响模型访问和更新检查。
+
 Desktop 在原生应用中运行 Harness 工作区。本参考文档说明应用行为、开发与集成；打包、Windows 签名和发布指南分别维护构建与发布操作。
 
 ## 目录

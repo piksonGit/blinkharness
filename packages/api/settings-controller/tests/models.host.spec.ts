@@ -7,6 +7,7 @@ import type {
   GenerateOptions, LlmModelInfo, LlmModelReasoningInfo, LlmProviderInfo, LlmResolvedModelInfo, StreamChunk,
 } from '@deepseek-ai/dsh-llm'
 import { ModelController } from '../src/models.ts'
+import SettingsController from '../src/index.ts'
 import { configurationFixture } from '../../../settings/settings/tests/configuration-fixture.ts'
 import type { ModelCatalogSelection } from '../src/types.ts'
 
@@ -244,5 +245,127 @@ describe('models initializeDefaultModel', () => {
     await expect(models.initializeDefaultModel()).rejects.toMatchObject({
       code: 'models/provider-models-unavailable', details: { provider: 'deepseek-account' },
     })
+  })
+})
+
+describe('API Router account sync', () => {
+  const provider = 'dsh-new-api'
+  const initial = { provider: 'deepseek-official', model: 'deepseek-flash' }
+  const entries = (ids: string[]) => ids.map(id => ({ provider, id, name: id }))
+  it('commits the first chat default before sync returns and restores it after restart', async () => {
+    const { ctx, start } = await configurationFixture({ hmr: false })
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(SettingsController)
+    await ctx.agentDefaultModel.saveSelection(initial)
+    ctx.llm.registerAdapter([initial.provider], new CatalogAdapter('DeepSeek', []))
+    const ids = ['gpt-image-2', 'claude-fable-5.1', 'gpt-6.3-astra']
+    const sync = vi.spyOn(ctx.settings, 'mutate').mockImplementationOnce(async () => {
+      ctx.llm.registerAdapter([provider], new CatalogAdapter('Router', entries(ids)))
+    })
+    const describe = vi.spyOn(ctx.settings, 'describe').mockReturnValue([{
+      ns: 'llm-pi-ai' as never, autoGenerate: false, schema: {}, revision: 1, applies: 'live', value: {},
+    }])
+    await ctx.settingsController.mutate('llm-pi-ai', [
+      { op: 'set', path: ['providers', provider], value: { models: ids.map(id => ({ id })) } },
+    ], 0)
+    sync.mockRestore()
+    describe.mockRestore()
+    const expected = { provider, model: 'gpt-6.3-astra' }
+    expect(ctx.agentDefaultModel.currentSelection()).toEqual(expected)
+    expect((await ctx.modelController.catalog()).default).toEqual(expected)
+    expect((await start()).agentDefaultModel.currentSelection()).toEqual(expected)
+  })
+
+  it('excludes media-only routes and keeps a manual choice on later syncs', async () => {
+    const { ctx, models } = await boot()
+    try {
+      await ctx.agentDefaultModel.saveSelection(initial)
+      const ids = ['gemini-nano-banana-3', 'muse-video-2.0', 'seedance-2.6', 'kling-4.5-preview_k1', 'happywan-prime', 'gpt-image-2']
+      const dispose = ctx.llm.registerAdapter([provider], new CatalogAdapter('Router', entries(ids)))
+      await expect(models.initializeRouterDefault()).rejects.toMatchObject({ code: 'models/provider-models-unavailable' })
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual(initial)
+      dispose()
+      ctx.llm.registerAdapter([provider], new CatalogAdapter('Router', entries([...ids, 'chat', 'manual'])))
+      await models.initializeRouterDefault()
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: 'chat' })
+      for (const choice of [{ provider, model: 'manual' }, { provider: 'custom', model: 'own' }]) {
+        await ctx.agentDefaultModel.saveSelection(choice)
+        await models.initializeRouterDefault()
+        expect(ctx.agentDefaultModel.currentSelection()).toEqual(choice)
+      }
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it.each([initial, { provider, model: 'broken' }, { provider, model: 'removed' }])(
+    'falls back in account order when the route cannot resolve from %o', async (saved) => {
+      const { ctx, models } = await boot()
+      try {
+        await ctx.agentDefaultModel.saveSelection(saved)
+        const adapter = new CatalogAdapter('Router', entries(['broken', 'image-only', 'backup', 'other']))
+        const resolve = vi.spyOn(adapter, 'resolveModel').mockRejectedValueOnce(new Error('unavailable'))
+        ctx.llm.registerAdapter([provider], adapter)
+        await models.initializeRouterDefault()
+        expect(resolve.mock.calls.map(call => call[1])).toEqual(['broken', 'backup'])
+        expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: 'backup' })
+      } finally { await ctx.fiber.dispose() }
+    },
+  )
+
+  it('keeps the previous selection when all chat routes fail validation', async () => {
+    const { ctx, models } = await boot()
+    try {
+      await ctx.agentDefaultModel.saveSelection(initial)
+      ctx.llm.registerAdapter([provider], new CatalogAdapter('Router', entries(['a', 'b']), undefined, new Error('offline')))
+      await expect(models.initializeRouterDefault()).rejects.toMatchObject({ code: 'models/provider-models-unavailable' })
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual(initial)
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('tries newer GPT versions first, then other families newest first with stable ties', async () => {
+    const { ctx, models } = await boot()
+    try {
+      await ctx.agentDefaultModel.saveSelection(initial)
+      const ids = ['claude-fable-5.1', 'gpt-6.1-sol', 'gpt-image-99', 'glm-5.4', 'gpt-6.3-astra',
+        'gpt-6.10-test', 'claude-opus-5-5', 'gpt-6.1-terra', 'gpt-7-test']
+      const adapter = new CatalogAdapter('Router', entries(ids))
+      const resolve = vi.spyOn(adapter, 'resolveModel')
+      for (let i = 0; i < 5; i++) resolve.mockRejectedValueOnce(new Error('unavailable'))
+      ctx.llm.registerAdapter([provider], adapter)
+      await models.initializeRouterDefault()
+      expect(resolve.mock.calls.map(call => call[1])).toEqual([
+        'gpt-7-test', 'gpt-6.10-test', 'gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'claude-opus-5-5',
+      ])
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: 'claude-opus-5-5' })
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it.each([
+    ['deepseek-v4-flash-0731', 'deepseek-v4.1-flash'],
+    ['kimi-k2.7-code', 'kimi-k3'],
+    ['qwen3.8-max', 'qwen3.10-max'],
+  ])('prefers a newer family version over %s without GPT', async (older, newer) => {
+    const { ctx, models } = await boot()
+    try {
+      await ctx.agentDefaultModel.saveSelection(initial)
+      ctx.llm.registerAdapter([provider], new CatalogAdapter('Router', entries([older, newer])))
+      await models.initializeRouterDefault()
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: newer })
+      await ctx.agentDefaultModel.saveSelection({ provider, model: older })
+      await models.initializeRouterDefault()
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: older })
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('does not replace a configured DeepSeek route', async () => {
+    const { ctx, models } = await boot()
+    try {
+      await ctx.agentDefaultModel.saveSelection(initial)
+      ctx.llm.registerAdapter([initial.provider], new CatalogAdapter('DeepSeek', [
+        { provider: initial.provider, id: initial.model, name: 'Flash' },
+      ]))
+      ctx.llm.registerAdapter([provider], new CatalogAdapter('Router', entries(['chat'])))
+      await models.initializeRouterDefault()
+      expect(ctx.agentDefaultModel.currentSelection()).toEqual(initial)
+    } finally { await ctx.fiber.dispose() }
   })
 })

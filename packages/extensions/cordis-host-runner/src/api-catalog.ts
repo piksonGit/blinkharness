@@ -3496,6 +3496,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Global model selection API over the LLM registry and the configured Agent default.',
     methods: [
       {
+        signature: 'async initializeRouterDefault(): Promise<void>',
+        description: 'Initialize the live chat route only after the account provider has committed.',
+        parameters: [],
+      },
+      {
         signature: '@Remote async initializeDefaultModel(): Promise<void>',
         description: 'Make the default an account model after login when no provider API key is configured. A saved default naming a listed account model is retained with its reasoning effort.',
         parameters: [],
@@ -7468,7 +7473,7 @@ export const EVENT_API: readonly EventApiEntry[] = [
 export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AccountAction',
-    declaration: 'export type AccountAction = {\n    kind: \'read\';\n} | {\n    kind: \'registration\';\n    origin: string;\n} | {\n    kind: \'sendCode\';\n    origin: string;\n    email: string;\n} | {\n    kind: \'register\';\n    origin: string;\n    username: string;\n    password: string;\n    email: string;\n    code: string;\n} | {\n    kind: \'login\';\n    origin: string;\n    username: string;\n    password: string;\n} | {\n    kind: \'verify\';\n    code: string;\n    login: LoginId;\n} | {\n    kind: \'connect\' | \'logout\';\n    login: LoginId;\n} | {\n    kind: \'orders\';\n    login: LoginId;\n    orderId?: number;\n} | {\n    kind: \'buy\';\n    login: LoginId;\n    amount: number;\n    method: \'alipay\' | \'wechat\' | \'card\';\n};',
+    declaration: 'export type AccountAction = {\n    kind: \'read\';\n} | {\n    kind: \'checkModels\';\n} | {\n    kind: \'registration\';\n    origin: string;\n} | {\n    kind: \'sendCode\';\n    origin: string;\n    email: string;\n} | {\n    kind: \'register\';\n    origin: string;\n    username: string;\n    password: string;\n    email: string;\n    code: string;\n} | {\n    kind: \'login\';\n    origin: string;\n    username: string;\n    password: string;\n} | {\n    kind: \'verify\';\n    code: string;\n    login: LoginId;\n} | {\n    kind: \'connect\' | \'logout\';\n    login: LoginId;\n} | {\n    kind: \'orders\';\n    login: LoginId;\n    orderId?: number;\n} | {\n    kind: \'buy\';\n    login: LoginId;\n    amount: number;\n    method: \'alipay\' | \'wechat\' | \'card\';\n};',
   },
   {
     name: 'AccountClientMetadata',

@@ -21,6 +21,8 @@ The Models page calls `ctx.newApiAccount` through the owner-only `newApiAccount/
 
 ## Use this package
 
+For API Router, `checkModels` reads the current account’s catalogs with stored keys. It never creates keys or changes settings. Set `modelCheckIntervalMs` to change the six-hour check interval.
+
 A configured origin publishes the boolean `__DSH_NEW_API_ACCOUNT__` at startup. Desktop and Web use this flag to select the workspace account flow. Restart after changing the origin.
 
 To connect to the hosted API Router service, run `pnpm dsh web --patch packages/account/new-api-account/apirouter.overlay.yml` from the repository root. Sign-in, model requests and checkout use `https://apirouter.ai`. Set `responsesModels` to the exact IDs that require OpenAI Responses. Set `imageInputModels` to the exact IDs that accept image attachments in chat. Sync applies each list independently to models available to the account.

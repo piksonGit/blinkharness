@@ -21,6 +21,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-api-remote-access/client'
 import { hasChatModels } from './store.ts'
 import { NewApiSection, NewApiWelcome } from './NewApiSection.tsx'
+import { ModelUpdates, watchModelUpdates } from './ModelUpdates.tsx'
 import { ModelsSection } from './ModelsSection.tsx'
 import type { ModelsSectionInjected } from './ModelsSection.tsx'
 import { DeepSeekOnboardingDialog } from './DeepSeekOnboardingDialog.tsx'
@@ -164,6 +165,17 @@ export function apply(ctx: ClientContext, config: SyncedConfig<ModelsConfig>): v
     ctx.inject(['remoteAccess'], (scope) => {
       scope.remoteAccess.whenAccess('newApiAccount/perform', function* () {
         if (controller.store.getSnapshot().status === 'idle') void controller.load()
+        const interval: unknown = Reflect.get(globalThis, '__DSH_MODEL_CHECK_MS__')
+        if (typeof interval === 'number' && Number.isSafeInteger(interval) && interval >= 60000 && interval <= 2147483647) {
+          const updates = watchModelUpdates(controller, operations, interval)
+          yield updates.dispose
+          yield scope.remote.$on('credentials/record-updated', () => { void updates.check() })
+          yield scope.on('connection/reset', () => { void updates.check() })
+          yield scope.slots.inject('conversation.input.model.updates', () => scope.slots.register({
+            name: 'conversation.input.model.updates',
+            inject: () => ({ hooks: { updates: updates.store }, sync: updates.sync, t }),
+          }, ModelUpdates))
+        }
         yield scope.on('settings/require-model', () => {
           if (hasChatModels(controller.store.getSnapshot(), schema)) return
           return scope.bail('settings/open-section', 'account')

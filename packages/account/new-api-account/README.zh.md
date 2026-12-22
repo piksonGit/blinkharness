@@ -22,6 +22,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+使用 API Router 时，`checkModels` 仅用已保存的密钥读取当前账号的模型目录，不创建密钥或修改设置。可通过 `modelCheckIntervalMs` 调整默认的六小时检查间隔。
+
 配置服务地址后，Host 启动时发布布尔标记 `__DSH_NEW_API_ACCOUNT__`，桌面端与网页端据此选择工作区内的账号流程。修改地址后需重启。
 
 要连接线上 API Router，在仓库根目录运行 `pnpm dsh web --patch packages/account/new-api-account/apirouter.overlay.yml`。账号、模型和收银台均使用 `https://apirouter.ai`。用 `responsesModels` 指定需要 OpenAI Responses 的完整模型 ID。用 `imageInputModels` 指定对话中支持图片附件的完整模型 ID。同步时两份列表分别应用于账号可用的模型。

@@ -158,7 +158,12 @@ export class SettingsController extends TypertRemoteService {
     ops: SettingsPathOpView[],
     expectedRevision: number | undefined,
   ): Promise<SettingsNamespaceView> {
-    return this.write(ns, 'mutate', ops, expectedRevision)
+    const view = await this.write(ns, 'mutate', ops, expectedRevision)
+    if (ns === 'llm-pi-ai' && ops.some(op => op.op === 'set' && op.path.length === 2
+      && op.path[0] === 'providers' && op.path[1] === 'dsh-new-api')) {
+      await this.ctx.get('modelController')?.initializeRouterDefault()
+    }
+    return view
   }
 
   /**

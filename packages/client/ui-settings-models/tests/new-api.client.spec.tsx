@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest'
 import type { NewApiAction } from '@deepseek-ai/dsh-api-remotes/client'
 import { NewApiCard } from '../src/client/NewApiCard.tsx'
-import { zh } from '../src/client/locales.ts'
+import { en, zh } from '../src/client/locales.ts'
 import type { ModelsOperations } from '../src/client/operations.ts'
 
 afterEach(cleanup)
@@ -157,4 +157,23 @@ it('hides the sign-in reminder after sync and for an existing connection', async
   render(<NewApiCard connected perform={perform} write={write} existing={undefined} revision={2} t={key => zh[key]} />)
   expect(await screen.findByText(zh.newConnect)).toBeTruthy()
   expect(screen.queryByText(zh.newConnectPrompt)).toBeNull()
+})
+
+it.each(['en', 'en-US'])('defaults to bank card in %s and preserves an explicit selection', async (lang) => {
+  const original = document.documentElement.lang
+  document.documentElement.lang = lang
+  try {
+    const login = 'fixture' as Extract<NewApiAction, { kind: 'buy' }>['login']
+    const perform = vi.fn<NonNullable<ModelsOperations['newApi']>>().mockResolvedValue({
+      kind: 'account', login, origin: 'https://models.example', username: 'alice', quota: 10,
+    })
+    render(<NewApiCard connected={false} perform={perform} write={vi.fn()} t={key => en[key]} existing={undefined} revision={6} />)
+    const method = await screen.findByLabelText<HTMLSelectElement>(en.newMethod)
+    expect(Array.from(method.options, option => option.value)).toEqual(['card', 'wechat', 'alipay'])
+    expect(method.value).toBe('card')
+    fireEvent.change(method, { target: { value: 'wechat' } })
+    fireEvent.click(screen.getByRole('button', { name: '$50' }))
+    expect(method.value).toBe('wechat')
+    expect(perform).toHaveBeenCalledTimes(1)
+  } finally { document.documentElement.lang = original }
 })

@@ -33,6 +33,9 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 Global model selection API over the LLM registry and the configured Agent default.
 
 ```ts cordis-catalog
+/** Initialize the live chat route only after the account provider has committed. */
+async initializeRouterDefault(): Promise<void>
+
 /**
  * Make the default an account model after login when no provider API key is configured.
  * A saved default naming a listed account model is retained with its reasoning effort.

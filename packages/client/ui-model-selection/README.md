@@ -27,6 +27,8 @@ The Web GUI lets users switch the model and reasoning effort for an existing ses
 <a id="use-this-package"></a>
 ## Use this package
 
+The `conversation.input.model.updates` slot displays a dot on the selector and lists additions at the top of its menu. The settings plugin owns discovery and synchronization.
+
 Selecting an API Router image or video model shows generation options in the composer header above the prompt. Open References to edit links in a popover. Switching models resets the options. Enter one HTTPS reference URL per line. Custom options and URLs are stored with the prompt in the session and sent to API Router. Avoid private links.
 
 DeepSeek account and API-key routes appear as separate provider groups, each exposing the same configured model catalog.

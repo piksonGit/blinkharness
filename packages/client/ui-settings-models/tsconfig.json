@@ -9,6 +9,9 @@
   ],
   "references": [
     {
+      "path": "../ui-model-selection"
+    },
+    {
       "path": "../../util/text-search"
     },
     {

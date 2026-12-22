@@ -81,7 +81,7 @@ interface EffortChoice {
 export function ModelSelect(
   { locked, available, requestSetup, directory, load, select, resolveText, t, renderSlot, useMobile, useDocumentPortal }:
   ModelSelectInjected & Pick<PropsRuntime<'conversation.input.model'>, 'locked' | 'useMobile' | 'useDocumentPortal'> & PropsLocale<'model'>
-    & Omit<PropsRenderSlots<'conversation.input.model.label' | 'conversation.input.model.options' | 'conversation.input.model.pane'>, 'SessionProvider'>,
+    & Omit<PropsRenderSlots<'conversation.input.model.updates' | 'conversation.input.model.label' | 'conversation.input.model.options' | 'conversation.input.model.pane'>, 'SessionProvider'>,
 ) {
   const state = useSyncExternalStore(
     fn => directory.subscribe(fn),
@@ -544,6 +544,7 @@ export function ModelSelect(
         {busy
           ? <StateDot state="ongoing" />
           : <IconChevronDownOutlineRegular className={clsx(css.chevron, open && css.chevronOpen)} />}
+        {state.groups.length > 0 && renderSlot('conversation.input.model.updates', { placement: 'trigger', locked })}
       </button>
 
       {/* Portaled to the application document's body so the sidebar and
@@ -562,6 +563,8 @@ export function ModelSelect(
           aria-label={pane.kind === 'detail' ? pane.pane.title : t('menu.aria')}
           aria-busy={state.status === 'loading' || busy}
         >
+          {(pane.kind === 'root' || (pane.kind === 'model' && currentChoice === undefined)) && state.groups.length > 0
+            && renderSlot('conversation.input.model.updates', { placement: 'menu', locked: controls.locked })}
           {pane.kind === 'root' && (
             <>
               <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { drill(MODEL_PANE) }}>

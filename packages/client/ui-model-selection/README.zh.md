@@ -27,6 +27,8 @@ Web GUI 允许用户通过 `/model` 弹窗或 composer 模型控件切换既有�
 <a id="use-this-package"></a>
 ## 使用本包
 
+`conversation.input.model.updates` 插槽在模型选择器上显示红点，在菜单顶部列出新增模型。设置插件负责检查和同步模型。
+
 选择 API Router 图片或视频模型后，输入框顶部的参数栏会显示当前模型的生成选项。点击「参考素材」可在浮层中编辑链接。切换模型会重置选项。参考素材使用 HTTPS 链接，每行一个。自定义参数和链接会随提示词保存在会话中并提交给 API Router，请勿填写私密链接。
 
 DeepSeek 账号和 API Key 路由显示为独立提供方分组，各自展示相同的已配置模型目录。

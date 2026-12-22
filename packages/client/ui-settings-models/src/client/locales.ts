@@ -49,6 +49,9 @@ const newApiEnglish = {
   newBalance: 'Credits',
   newRefresh: 'Refresh balance',
   newConnectPrompt: 'Signed in. Click “Connect models” to sync your models, then choose one in chat.',
+  newAvailable: 'New models',
+  newSyncNow: 'Sync models',
+  newSyncFailed: 'Sync failed. Please retry.',
   newConnect: 'Connect models',
   newHint: 'Connecting creates or reuses a blinkharness key with access to your account balance. Syncing replaces this provider’s model list.',
   newReady: 'Models synced. Select New API in the model picker.',
@@ -309,6 +312,9 @@ export const zh: { [Key in keyof typeof en]: string } = {
   newBalance: '剩余积分',
   newRefresh: '刷新余额',
   newConnectPrompt: '已登录。请点击「连接模型」，同步完成后即可在对话中选择模型。',
+  newAvailable: '新增模型',
+  newSyncNow: '一键同步',
+  newSyncFailed: '同步失败，请重试。',
   newConnect: '连接模型',
   newHint: '连接将创建或复用 blinkharness 密钥，调用模型会消耗账号积分。重新同步将替换模型列表',
   newReady: '模型已同步，请在模型选择器中选择 New API',
@@ -515,6 +521,9 @@ export const zh: { [Key in keyof typeof en]: string } = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   ...newApiEnglish,
+  newAvailable: '新しいモデル',
+  newSyncNow: 'モデルを同期',
+  newSyncFailed: '同期できませんでした。再試行してください。',
   'nav': 'モデル',
   'deepSeekAccount': 'DeepSeekアカウント',
   'title': 'モデル',
@@ -694,6 +703,9 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   ...newApiEnglish,
+  newAvailable: 'Nuevos modelos',
+  newSyncNow: 'Sincronizar modelos',
+  newSyncFailed: 'Error al sincronizar. Inténtalo de nuevo.',
   nav: 'Modelos',
   deepSeekAccount: 'Cuenta DeepSeek',
   title: 'Modelos',
@@ -873,6 +885,9 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   ...newApiEnglish,
+  newAvailable: 'Nouveaux modèles',
+  newSyncNow: 'Synchroniser',
+  newSyncFailed: 'Échec de la synchronisation. Réessayez.',
   nav: 'Modèles',
   deepSeekAccount: 'Compte DeepSeek',
   title: 'Modèles',
@@ -1052,6 +1067,9 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   ...newApiEnglish,
+  newAvailable: 'Neue Modelle',
+  newSyncNow: 'Synchronisieren',
+  newSyncFailed: 'Synchronisierung fehlgeschlagen. Bitte erneut versuchen.',
   nav: 'Modelle',
   deepSeekAccount: 'DeepSeek-Konto',
   title: 'Modelle',
@@ -1231,6 +1249,9 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   ...newApiEnglish,
+  newAvailable: 'Новые модели',
+  newSyncNow: 'Синхронизировать',
+  newSyncFailed: 'Ошибка синхронизации. Повторите попытку.',
   nav: 'Модели',
   deepSeekAccount: 'DeepSeek Аккаунт',
   title: 'Модели',
@@ -1410,6 +1431,9 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   ...newApiEnglish,
+  newAvailable: 'Novos modelos',
+  newSyncNow: 'Sincronizar modelos',
+  newSyncFailed: 'Falha na sincronização. Tente novamente.',
   nav: 'Modelos',
   deepSeekAccount: 'DeepSeek Conta',
   title: 'Modelos',

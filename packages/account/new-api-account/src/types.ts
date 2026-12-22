@@ -7,6 +7,7 @@ export type LoginId = Branded<'NewApiLoginId'>
 /** Operations initiated from the Models page. */
 export type AccountAction =
   | { kind: 'read' }
+  | { kind: 'checkModels' }
   | { kind: 'registration'; origin: string }
   | { kind: 'sendCode'; origin: string; email: string }
   | { kind: 'register'; origin: string; username: string; password: string; email: string; code: string }

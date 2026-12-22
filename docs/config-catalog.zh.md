@@ -3660,6 +3660,8 @@ export interface Config {
   cashierOrigin?: string
   /** Deadline in milliseconds for each upstream request. */
   requestTimeoutMs?: number
+  /** Interval between automatic catalog checks for connected API Router profiles. */
+  modelCheckIntervalMs?: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-new-api-account -->

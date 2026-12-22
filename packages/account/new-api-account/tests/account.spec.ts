@@ -226,5 +226,12 @@ it('syncs supported video models separately and preserves chat when video access
     const result = await user.perform({ kind: 'connect', login: challenge.login })
     expect(result).toMatchObject({ kind: 'models', models: ['chat', 'muse-image-2.0', ...enabled ? ['seedance-2.6'] : []] })
     if (enabled) expect(request.mock.calls.at(-1)?.[1]?.headers).toMatchObject({ Authorization: 'Bearer sk-video-test' })
+
+    const before = request.mock.calls.length
+    reply([{ id: 'chat' }, { id: 'new-chat' }])
+    if (enabled) reply([{ id: 'seedance-2.6' }])
+    const peek = await user.perform({ kind: 'checkModels' })
+    expect(peek).toMatchObject({ kind: 'models', models: ['chat', 'new-chat', ...enabled ? ['seedance-2.6'] : []] })
+    expect(request.mock.calls.slice(before).map(([url]) => url)).toEqual(Array(enabled ? 2 : 1).fill(endpoint + '/v1/models'))
   }
 })
