@@ -14,7 +14,7 @@ const auth = {
   user: { id: 1 }, session: { sid: 'session' }, access_token: 'panel-token', access_expires_at: 4102444800,
 }
 
-async function setup() {
+async function setup(endpoint = origin) {
   const home = await mkdtemp(join(tmpdir(), 'new-api-test-'))
   const path = join(home, 'credentials.yaml')
   const ctx = new Context()
@@ -24,7 +24,7 @@ async function setup() {
     await rm(home, { recursive: true, force: true })
   })
   await ctx.plugin(LocalCredentialProvider, { path, watch: false })
-  const config = { origin, responsesModels: ['chat', 'hidden'], imageInputModels: ['chat', 'other', 'hidden'], cashierOrigin: 'https://pay.example' }
+  const config = { origin: endpoint, responsesModels: ['chat', 'hidden'], imageInputModels: ['chat', 'other', 'hidden'], cashierOrigin: 'https://pay.example' }
   const plugin = ctx.plugin(NewApiAccount, config)
   await plugin
   const request = vi.fn<typeof fetch>()
@@ -200,4 +200,31 @@ it.each([
   request.mockResolvedValueOnce(Response.json({ success: false, ...data }, { status }))
   expect(await ctx.newApiAccount.perform({ kind: 'sendCode', origin, email: register.email })).toEqual({ kind: 'failed', reason })
   expect(request).toHaveBeenCalledTimes(2)
+})
+
+it('syncs supported video models separately and preserves chat when video access is unavailable', async () => {
+  const endpoint = 'https://apirouter.ai'
+  const { ctx, reply, request } = await setup(endpoint)
+  const user = ctx.newApiAccount
+  reply({ enabled: false })
+  reply({ require_verification: true, flow_token: 'flow' })
+  const challenge = await user.perform({ ...login, origin: endpoint })
+  if (challenge.kind !== 'verify') throw new Error('Expected a code challenge')
+  reply(auth, 'first')
+  reply({ id: 1, username: 'alice', quota: 200 })
+  reply({ quota_display_type: 'USD', quota_per_unit: 500000 })
+  await user.perform({ kind: 'verify', login: challenge.login, code: '123456' })
+  for (const enabled of [true, false]) {
+    reply({ items: [{ id: 3, name: 'blinkharness', status: 1 }] })
+    reply({ key: 'chat-test' })
+    reply([{ id: 'chat' }, { id: 'muse-image-2.0' }])
+    reply({ items: [{ id: 4, name: 'blinkharness-video', group: 'seedance-video', status: enabled ? 1 : 2 }] })
+    if (enabled) {
+      reply({ key: 'video-test' })
+      reply([{ id: 'seedance-2.6' }, { id: 'unsupported' }])
+    }
+    const result = await user.perform({ kind: 'connect', login: challenge.login })
+    expect(result).toMatchObject({ kind: 'models', models: ['chat', 'muse-image-2.0', ...enabled ? ['seedance-2.6'] : []] })
+    if (enabled) expect(request.mock.calls.at(-1)?.[1]?.headers).toMatchObject({ Authorization: 'Bearer sk-video-test' })
+  }
 })

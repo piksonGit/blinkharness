@@ -307,6 +307,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * because the docked composer contains them.
      */
     'conversation.input.dock': { kind: 'list'; scope: 'session'; owner: InputZone }
+    /** Session-specific controls in the composer header above the prompt. */
+    'conversation.input.options': { kind: 'list'; scope: 'session'; owner: { input: Pick<InputState, 'draft' | 'phase'> } }
     /**
      * Floating entries rendered inside the resident composer card; fixed overlays must portal to
      * the document body because the docked composer contains them.
@@ -690,6 +692,7 @@ const baseComposerChildren = {
 /** Child slots owned by the built-in input bar. */
 export const inputBarChildren = {
   ...baseComposerChildren,
+  'conversation.input.options': { kind: 'list', scope: 'session' },
   'conversation.input.placeholder': { kind: 'chain', scope: 'session', inline: true },
 } as const satisfies ChildrenDecl
 

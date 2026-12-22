@@ -271,6 +271,7 @@ export class NewApiAccount extends TypertRemoteService {
     const ref = credentialRef('DSH_NEW_API_' + login.replaceAll('-', '').toUpperCase())
     if (action.kind === 'logout') {
       await this.ctx.credentials.unset(ref)
+      if (this.api === 'https://apirouter.ai') await this.ctx.credentials.unset(credentialRef(ref + '_VIDEO'))
       await this.ctx.credentials.deleteRecord(this.key)
       this.access = undefined
       await this.request('/api/user/auth/logout', undefined, {}, saved)
@@ -314,6 +315,21 @@ export class NewApiAccount extends TypertRemoteService {
         || item.supported_endpoint_types.includes('openai')).map(item => item.id))]
       if (!models.length) throw new Error('No chat models')
       await this.ctx.credentials.set(ref, key)
+      // A normal key cannot see video-only channels. Never switch the chat key's group.
+      if (this.api === 'https://apirouter.ai') {
+        const videoRef = credentialRef(ref + '_VIDEO')
+        try {
+          const videoKey = await this.modelKey(token, 'seedance-video')
+          const catalog = z.array(z.object({ id: z.string() })).parse((await this.request('/v1/models', videoKey)).data)
+          const supported = new Set(['seedance-2.6', 'seedance-2.6-flash', 'seedance-2.5-flash',
+            'muse-video-2.0', 'kling-4.5-preview_k1', 'happywan-prime'])
+          await this.ctx.credentials.set(videoRef, videoKey)
+          for (const { id } of catalog) if (supported.has(id) && !models.includes(id)) models.push(id)
+        } catch {
+          // Keep chat and image generation available when this account lacks video access.
+          await this.ctx.credentials.unset(videoRef)
+        }
+      }
       const responsesModels = models.filter(id => this.responsesModels.has(id))
       const imageInputModels = models.filter(id => this.imageInputModels.has(id))
       return { kind: 'models', models, responsesModels, imageInputModels, apiKeyEnv: ref, baseURL: this.api + '/v1' }
@@ -329,17 +345,17 @@ export class NewApiAccount extends TypertRemoteService {
     }
   }
 
-  private async modelKey(token: string) {
-    const name = 'blinkharness'
+  private async modelKey(token: string, group?: 'seedance-video') {
+    const name = group ? 'blinkharness-video' : 'blinkharness'
     const find = async () => {
       const page = await this.request('/api/token/search?keyword=' + name, token)
-      const row = z.object({ id: z.int().positive(), name: z.string(), status: z.int() })
+      const row = z.object({ id: z.int().positive(), name: z.string(), status: z.int(), group: z.string().optional() })
       const { items } = z.object({ items: z.array(row) }).parse(page.data)
-      return items.find(item => item.name === name)
+      return items.find(item => item.name === name && (!group || item.group === group))
     }
     let item = await find()
     if (!item) {
-      await this.request('/api/token/', token, { name, expired_time: -1, unlimited_quota: true })
+      await this.request('/api/token/', token, { name, group, expired_time: -1, unlimited_quota: true })
       item = await find()
     }
     if (item?.status !== 1) throw new Error('Check the Harness token')

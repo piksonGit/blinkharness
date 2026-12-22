@@ -470,6 +470,11 @@ export const InputBar = memo(function InputBar({
         {sessionId !== undefined && (
           <div className={css.overlayAnchor} data-composer-overlay>{renderSlot('conversation.input.overlay', {})}</div>
         )}
+        <div className={css.options} hidden={activity}>
+          {sessionId !== undefined && input !== undefined && renderSlot('conversation.input.options', {
+            input: { draft, phase: input.phase },
+          })}
+        </div>
         {accessory !== undefined && <div className={css.accessory}>{accessory}</div>}
         {renderSlot('conversation.input.attachments', {
           attachments,

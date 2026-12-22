@@ -6,6 +6,11 @@ English | [中文](README.zh.md)
 
 [macOS (Apple silicon, DMG)](https://harness.blinkwiseai.com/download/mac) · [Windows x64 (portable ZIP)](https://harness.blinkwiseai.com/download/windows) · [SHA-256 checksums](https://harness.blinkwiseai.com/SHA256SUMS.txt) · [GitHub releases](https://github.com/piksonGit/blinkharness/releases)
 
+> **New · Generate images and videos** — 7 image models and 6 video models. [Models and release notes](https://github.com/piksonGit/blinkharness/releases/tag/v0.3.0-rc.1.20261222.2)
+>
+> - 7 image models — `gpt-image-2`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `gemini-nano-banana-3`, `muse-image-2.0`
+> - 6 video models — `seedance-2.6`, `seedance-2.6-flash`, `seedance-2.5-flash`, `kling-4.5-preview_k1`, `happywan-prime`, `muse-video-2.0`
+
 Build a desktop AI assistant for macOS or Windows. The client connects to [API Router](https://apirouter.ai/) for registration, sign-in, model access and credit purchases. The source includes the desktop client and its local runtime. Hosted accounts, payment processing and model inference run separately.
 
 > **After signing in to API Router, click Connect models.** Open **Account and credits → Model access → Connect models**. Once the sync finishes, select **New API** in the chat model picker and choose a model. Signing in or buying credits alone does not sync models.

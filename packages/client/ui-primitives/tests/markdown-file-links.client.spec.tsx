@@ -320,3 +320,11 @@ it('passes keyboard-positioned produced-file menus and local image identities to
   fireEvent.contextMenu(view.getByRole('img'))
   expect(openContextMenu).toHaveBeenCalledWith({ kind: 'image', url: 'blob:local', path: 'out/report.svg' }, { x: 0, y: 0 })
 })
+
+it('plays local Blink MP4 results through the authenticated file route', () => {
+  const src = 'https://localhost/api/file?path=%2Fhome%2FDownloads%2FBlink-task_123.mp4'
+  const view = render(<MarkdownText text="![clip](</home/Downloads/Blink-task_123.mp4>)" pathImages={{ resolve: () => src }} />)
+  const video = view.container.querySelector('video')
+  expect(video?.controls).toBe(true)
+  expect(video?.src).toContain(src)
+})

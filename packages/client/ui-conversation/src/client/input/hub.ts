@@ -371,7 +371,9 @@ export class InputHub implements SessionInputResolver {
     if (text === '' && attachmentIds.length === 0) {
       return session.prompt([], mode, signal).then(result => result.ok ? { kind: 'success' } : { kind: 'error' })
     }
-    return this.conversation().sendSession(session, text, attachmentIds, mode, signal, accept)
+    const formatted = this.rootCtx.bail('conversation/format-prompt', session.sessionId, text)
+    if (formatted && 'error' in formatted) return Promise.resolve({ kind: 'error', text: formatted.error })
+    return this.conversation().sendSession(session, formatted?.prompt ?? text, attachmentIds, mode, signal, accept)
   }
 
   /**

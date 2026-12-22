@@ -26,6 +26,8 @@ kind: "package-reference"
 
 要连接线上 API Router，在仓库根目录运行 `pnpm dsh web --patch packages/account/new-api-account/apirouter.overlay.yml`。账号、模型和收银台均使用 `https://apirouter.ai`。用 `responsesModels` 指定需要 OpenAI Responses 的完整模型 ID。用 `imageInputModels` 指定对话中支持图片附件的完整模型 ID。同步时两份列表分别应用于账号可用的模型。
 
+同步 API Router 模型时，客户端为 `seedance-video` 分组单独使用 `blinkharness-video` 凭据。该分组不可用时，聊天和图片模型仍可连接。退出登录会移除两份本地凭据。
+
 启动 New API 和 new-api-pay，让收银台通过主站 API 访问同一套账号。本地开发可在仓库根目录运行 `pnpm dsh web --patch packages/account/new-api-account/local.overlay.yml`。部署时将以下内容加入对应 profile 的 `cordis.patch.yml`，替换两个地址。只使用可信服务，收银台会收到账号的访问令牌。
 
 ```yaml

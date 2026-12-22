@@ -25,7 +25,13 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-On the API Router account route, GPT Image 2, the 2.5 and 2.6 Flare and Sunburst variants, and Gemini Nano Banana 3 submit the latest user text to the image generation endpoint once. The prompt excludes runtime context, the skill catalog and time details appended by the desktop client. Save the original before its link expires. Check account usage before manually repeating an interrupted request.
+On the API Router account route, GPT Image 2, the 2.5 and 2.6 Flare and Sunburst variants, and Gemini Nano Banana 3 submit the latest user text to the image generation endpoint once. Image and video prompts exclude model change notices, runtime context, the skill catalog and time details appended by the desktop client. Save the original before its link expires. Check account usage before manually repeating an interrupted request.
+
+Select Muse Image 2.0 for text-to-image generation. Connect models syncs the available Seedance 2.6, Seedance 2.6 Flash, Seedance 2.5 Flash, Muse Video 2.0, Kling 4.5 Preview and HappyWan Prime models. BlinkHarness creates a separate blinkharness-video key for the video group on first connection.
+
+Image requests default to one 1024×1024 image. The composer can also request 1536×1024 or 1024×1536, subject to upstream model support. Video controls set duration, resolution, aspect ratio and reference URLs. Explicit video JSON takes precedence.
+
+Select a video model and enter text for a four-second landscape video. To change settings, send JSON such as `{"prompt":"Sea at dawn","duration":4,"resolution":"720p","ratio":"9:16"}`. The optional `referenceImages` and `referenceVideos` arrays accept HTTPS URLs subject to model limits. Completed videos are saved to Downloads in your home directory. Large files may exceed the chat preview limit. Stopping the wait does not revoke a paid submission.
 
 Mount this plugin when a composition routes model requests through pi-ai's provider catalogs or through gateways that pi-ai's installed catalog does not describe. The `providers` dictionary configures the routes of the row itself: each key is the provider route name a request selects with `GenerateOptions.provider`. A composition layer that adds a route without restating that dictionary writes a [provider row](#add-a-route-from-another-composition-layer) instead.
 

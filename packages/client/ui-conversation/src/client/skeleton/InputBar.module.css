@@ -285,6 +285,20 @@
   container-type: inline-size;
 }
 
+.options {
+  flex: none;
+  container-type: inline-size;
+  margin: -8px 0 -4px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 50%, transparent);
+  border-radius: var(--dsw-radius-panel) var(--dsw-radius-panel) 0 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.options:empty, .options[hidden] {
+  display: none;
+}
+
 .row[data-model-compact] {
   --dsh-composer-model-text-display: none;
   --dsh-composer-model-icon-display: block;

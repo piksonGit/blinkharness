@@ -25,6 +25,7 @@ import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/cl
 import { modelSelectable, type ModelDirectoryState } from './directory.ts'
 import { ModelDirectoryResolver } from './service.ts'
 import type { ModelSelectInjected } from './slots.ts'
+import { MediaOptions, type PromptFormatter } from './MediaOptions.tsx'
 import { ModelSelect } from './ModelSelect.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type ModelKey } from './locales.ts'
 import { orderModelProviders } from './provider-order.ts'
@@ -171,6 +172,23 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['slots', 'modelDirectories'], (scope: ClientContext) => {
     const models = scope.modelDirectories
     const sessions = scope.sessions
+    const formatters = new Map<SessionId, PromptFormatter>()
+    scope.on('conversation/format-prompt', (id, text) => formatters.get(id)?.(text))
+    scope.slots.inject('conversation.input.options', () => scope.slots.register({
+      name: 'conversation.input.options',
+      id: 'media-options',
+      order: 30,
+      locale: NS,
+      inject: (id: SessionId) => ({
+        directory: models.directoryFor(id).store,
+        bind: (format: PromptFormatter) => {
+          formatters.set(id, format)
+          return () => {
+            if (formatters.get(id) === format) formatters.delete(id)
+          }
+        },
+      }),
+    }, MediaOptions))
     scope.slots.inject('conversation.input.model', () => scope.slots.register({
       name: 'conversation.input.model',
       locale: NS,

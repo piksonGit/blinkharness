@@ -25,6 +25,8 @@ A configured origin publishes the boolean `__DSH_NEW_API_ACCOUNT__` at startup. 
 
 To connect to the hosted API Router service, run `pnpm dsh web --patch packages/account/new-api-account/apirouter.overlay.yml` from the repository root. Sign-in, model requests and checkout use `https://apirouter.ai`. Set `responsesModels` to the exact IDs that require OpenAI Responses. Set `imageInputModels` to the exact IDs that accept image attachments in chat. Sync applies each list independently to models available to the account.
 
+API Router sync uses a separate `blinkharness-video` credential for the `seedance-video` group. If this group is unavailable, chat and image models remain connected. Signing out removes both local credentials.
+
 Start New API and new-api-pay with the same account database behind the main API. For local development run `pnpm dsh web --patch packages/account/new-api-account/local.overlay.yml` from the repository root. For a deployed profile, copy the following into its `cordis.patch.yml` and replace both origins. Use only trusted deployments. The cashier receives the account bearer token.
 
 ```yaml

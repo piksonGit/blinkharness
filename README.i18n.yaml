@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /blinkharness:
-  en: c3cb9a7577ee1410
-  zh: 56846473dafd3fd9
+  en: fe4a9bf41d0907dd
+  zh: a64ce3a5b67f7b8b
 /blinkharness/requirements:
   en: 0400aa55c5de3d79
   zh: cef96ab809614e32

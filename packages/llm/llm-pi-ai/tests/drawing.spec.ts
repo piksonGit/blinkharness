@@ -51,6 +51,7 @@ it('sends just the last prompt and renders the image with an original link', asy
 })
 
 const injected = [
+  createUserMessage({ source: { kind: 'model-selection', form: 'notice', summary: 'seedance → muse' }, content: [{ type: 'text', text: 'model changed' }] }),
   createUserMessage({ source: { kind: 'runtime-context', form: 'snapshot', sections: [] }, content: [{ type: 'text', text: 'private workspace' }] }),
   createUserMessage({ source: { kind: 'skill-catalog', form: 'catalog', entries: [] }, content: [{ type: 'text', text: 'private skills' }] }),
   createUserMessage({ source: { kind: 'time-context', form: 'snapshot', sections: [] }, content: [{ type: 'text', text: 'local time' }] }),
@@ -95,4 +96,61 @@ it('does not submit synthetic input or a cancelled request', async () => {
   await expect(collect(draw({ ...request, messages: [] }, 'test', 5000))).rejects.toMatchObject({ code: 'UNSUPPORTED_CONTENT' })
   await expect(collect(draw({ ...request, signal: AbortSignal.abort() }, 'test', 5000))).rejects.toMatchObject({ code: 'ABORTED' })
   expect(post).not.toHaveBeenCalled()
+})
+
+it('uses the new video prompt after a model change in an existing session', async () => {
+  const post = vi.fn(async () => new Response(null, { status: 503 }))
+  vi.stubGlobal('fetch', post)
+  const model = 'muse-video-2.0'
+  const settings = { prompt: 'sky', duration: 5, resolution: '720p', ratio: '1:1' }
+  const reply = createAssistantMessage({ source: { provider: request.provider, model: 'seedance-2.5-flash' }, content: [] })
+  const prompt = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: JSON.stringify(settings) }] })
+  const messages = [...request.messages, reply, prompt, ...injected]
+  await expect(collect(draw({ ...request, model, messages }, 'test', 5000))).rejects.toThrow('HTTP 503')
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(post).toHaveBeenCalledWith(base + '/videos', expect.objectContaining({
+    body: JSON.stringify({ ...settings, model }),
+  }))
+})
+
+it('polls a video task without resubmitting or exposing history on failure', async () => {
+  const post = vi.fn<(url: string, init: RequestInit) => Promise<Response>>().mockResolvedValueOnce(Response.json({ id: 'task_1', status: 'queued' }))
+    .mockResolvedValueOnce(Response.json({ id: 'task_1', status: 'failed' }))
+  vi.stubGlobal('fetch', post)
+  const video = { ...request, model: 'muse-video-2.0' }
+  expect(isDrawing(video, base)).toBe(true)
+  await expect(collect(draw(video, 'test', 5000))).rejects.toThrow('task_1')
+  expect(post).toHaveBeenCalledTimes(2)
+  expect(post.mock.calls[0]?.[0]).toBe(base + '/videos')
+  const body = post.mock.calls[0]?.[1].body
+  if (typeof body !== 'string') throw new Error('Expected a JSON video request')
+  expect(JSON.parse(body)).toEqual({
+    prompt: '画一个小狗', model: video.model, ratio: '16:9', duration: 4, resolution: '720p',
+  })
+  expect(post.mock.calls[1]?.[0]).toBe(base + '/videos/task_1')
+}, 10000)
+
+it('rejects unsupported video settings and cancelled generations before billing', async () => {
+  const post = vi.fn()
+  vi.stubGlobal('fetch', post)
+  const video = { ...request, model: 'seedance-2.6-flash' }
+  const invalid = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: '{"duration":31,"prompt":"sea"}' }] })
+  await expect(collect(draw({ ...video, messages: [invalid] }, 'test', 5000))).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+  await expect(collect(draw({ ...video, signal: AbortSignal.abort() }, 'test', 5000))).rejects.toMatchObject({ code: 'ABORTED' })
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('sends the selected canvas size with only the image prompt and one output', async () => {
+  const post = vi.fn(async () => Response.json({ data: [{ url: 'https://getapib.org/scene.png' }] }))
+  vi.stubGlobal('fetch', post)
+  const message = (size: string) => createUserMessage({
+    source: { kind: 'user' }, content: [{ type: 'text', text: JSON.stringify({ size, prompt: 'sky' }) }],
+  })
+  await collect(draw({ ...request, messages: [message('1024x1536')] }, 'test', 5000))
+  expect(post).toHaveBeenCalledWith(base + '/images/generations', expect.objectContaining({
+    body: JSON.stringify({ model: request.model, prompt: 'sky', n: 1, size: '1024x1536' }),
+  }))
+  await expect(collect(draw({ ...request, messages: [message('0x0')] }, 'test', 5000)))
+    .rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+  expect(post).toHaveBeenCalledTimes(1)
 })

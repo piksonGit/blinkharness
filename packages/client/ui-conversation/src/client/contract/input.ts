@@ -6,6 +6,7 @@
  * Draft text and reference chips live in the shell's Lexical editor; the machine
  * here owns submission state (phase, claim, attempt).
  */
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
@@ -139,6 +140,13 @@ export interface InputTriggerController {
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
+    /**
+     * Format a plain prompt before the Session records it, or reject invalid options and retain the draft.
+     * @param sessionId - target Session
+     * @param text - serialized editor content
+     * @mode bail
+     */
+    'conversation/format-prompt'(sessionId: SessionId, text: string): { prompt: string } | { error: string } | undefined
     /**
      * Claim a command token for the scoped input machine.
      * @param request - command claim and span.

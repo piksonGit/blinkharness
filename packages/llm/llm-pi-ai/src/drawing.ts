@@ -1,31 +1,51 @@
-/** Single-image API Router requests. A lost response can still represent a paid order. */
+/** Paid API Router media requests. A lost response can still represent a paid order. */
 import { LlmError, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
 
+import { z } from 'zod'
+
+import { generateVideo, isVideo } from './video.ts'
+
 // Other sources, including assistant and tool replies, must stop the search for a paid prompt.
-const injectedContext = new Set<string>(['runtime-context', 'skill-catalog', 'time-context'])
+const injectedContext = new Set<string>(['model-selection', 'runtime-context', 'skill-catalog', 'time-context'])
 
 const models = new Set([
   'gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst',
-  'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'gemini-nano-banana-3',
+  'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'gemini-nano-banana-3', 'muse-image-2.0',
 ])
 
 /**
- * Limit image routing to the managed account endpoint.
+ * Limit media routing to the managed account endpoint.
  * @param options - Selected provider and model.
  * @param baseUrl - Resolved model endpoint.
  * @returns Whether this route uses API Router image generation.
  */
 export function isDrawing(options: GenerateOptions, baseUrl: string): boolean {
   return options.provider === 'dsh-new-api' && /^https:\/\/apirouter\.ai\/v1\/?$/u.test(baseUrl)
-    && models.has(options.model)
+    && (models.has(options.model) || isVideo(options.model))
 }
 
-function imageUrl(value: unknown): string {
+const imageOptions = z.object({
+  prompt: z.string().trim().min(1),
+  size: z.enum(['1024x1024', '1536x1024', '1024x1536']),
+}).strict()
+
+function imageRequest(text: string) {
+  if (!/^\{\s*"(?:size|prompt)"\s*:/u.test(text) || !/"size"\s*:/u.test(text)) {
+    return { prompt: text, size: '1024x1024' }
+  }
+  try {
+    return imageOptions.parse(JSON.parse(text))
+  } catch (cause) {
+    throw new LlmError('Check the image size and prompt. 请检查图片尺寸和提示词。', 'INVALID_REQUEST', { cause })
+  }
+}
+
+function imageUrl(value: unknown, model: string): string {
   if (value && typeof value === 'object' && 'data' in value && Array.isArray(value.data)) {
     const entry: unknown = value.data[0]
     if (entry && typeof entry === 'object' && 'url' in entry && typeof entry.url === 'string') {
       const url = new URL(entry.url)
-      if (url.origin === 'https://getapib.org' && !url.username && !url.password && url.protocol === 'https:') {
+      if ((url.origin === 'https://getapib.org' || (model === 'muse-image-2.0' && (url.hostname.endsWith('.volces.com') || url.hostname === 'apimodel.aihubkit.com'))) && !url.username && !url.password && url.protocol === 'https:') {
         return url.href
       }
     }
@@ -49,12 +69,17 @@ export async function * draw(
     && !(message.role === 'user' && message.source && injectedContext.has(message.source.kind)))
   if (options.purpose !== undefined || input?.role !== 'user' || input.source?.kind !== 'user'
     || input.content.some(block => block.type !== 'text')) {
-    throw new LlmError('Image generation requires a user text prompt. 画图需要用户输入文字提示词。', 'UNSUPPORTED_CONTENT')
+    throw new LlmError('Media generation requires a user text prompt. 图片或视频生成需要用户输入文字提示词。', 'UNSUPPORTED_CONTENT')
   }
   const prompt = input.content.map(block => block.type === 'text' ? block.text : '').join('\n').trim()
   if (!prompt || !apiKey) {
-    throw new LlmError('Check your prompt and API key. 请检查画图提示词和密钥。', 'INVALID_REQUEST')
+    throw new LlmError('Check your prompt and API key. 请检查提示词和密钥。', 'INVALID_REQUEST')
   }
+  if (isVideo(options.model)) {
+    yield * generateVideo(options.model, prompt, apiKey, options.signal)
+    return
+  }
+  const image = imageRequest(prompt)
   const zh = /\p{Script=Han}/u.test(prompt)
   const signal = AbortSignal.timeout(timeoutMs)
   let url: string
@@ -67,14 +92,14 @@ export async function * draw(
       redirect: 'error',
       signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: options.model, prompt, n: 1, size: '1024x1024' }),
+      body: JSON.stringify({ model: options.model, prompt: image.prompt, n: 1, size: image.size }),
     })
     if (!response.ok) {
       status = `HTTP ${response.status} · `
       await response.body?.cancel()
       throw new LlmError('Image request failed', 'INVALID_REQUEST')
     }
-    url = imageUrl(await response.json())
+    url = imageUrl(await response.json(), options.model)
   } catch (error) {
     if (options.signal?.aborted) throw new LlmError('Image request aborted', 'ABORTED', { cause: error })
     const detail = zh

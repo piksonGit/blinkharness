@@ -25,7 +25,13 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-使用 API Router 账号时，GPT Image 2、2.5 和 2.6 的 Flare 与 Sunburst 版本以及 Gemini Nano Banana 3 仅向画图接口提交一次最新的用户文字。客户端在首轮追加的运行环境、技能目录和时间信息不会进入画图提示词。请在链接失效前保存原图。若请求中断，请先核对账号用量再手动重试。
+使用 API Router 账号时，GPT Image 2、2.5 和 2.6 的 Flare 与 Sunburst 版本以及 Gemini Nano Banana 3 仅向画图接口提交一次最新的用户文字。客户端追加的模型切换通知、运行环境、技能目录和时间信息不会进入图片或视频提示词。请在链接失效前保存原图。若请求中断，请先核对账号用量再手动重试。
+
+选择 Muse Image 2.0 即可按文字生图。点击「连接模型」可以同步账号可用的 Seedance 2.6、Seedance 2.6 Flash、Seedance 2.5 Flash、Muse Video 2.0、Kling 4.5 Preview 和 HappyWan Prime。客户端单独使用视频分组的 blinkharness-video 密钥，首次连接时会在账号中创建该密钥。
+
+图片请求默认生成一张 1024×1024 图片。输入框也可请求 1536×1024 或 1024×1536，实际支持情况取决于上游模型。视频控件可设置时长、分辨率、画面比例和参考链接。直接输入视频 JSON 时以 JSON 为准。
+
+选择视频模型后，直接发送文字可生成 4 秒横屏视频。要指定参数，可以发送 `{"prompt":"清晨的海面","duration":4,"resolution":"720p","ratio":"9:16"}`。可选的 `referenceImages` 和 `referenceVideos` 接受 HTTPS 链接数组，具体限制取决于模型。生成完成后视频会保存到用户主目录下的 Downloads 文件夹。较大的文件可能无法在对话中预览。取消等待不会撤销已提交的付费任务。
 
 当组合需要通过 pi-ai 的提供方目录、或通过 pi-ai 已安装目录未描述的网关路由模型请求时挂载本插件。`providers` 字典配置本条目自己的路由：每个键都是请求用 `GenerateOptions.provider` 选择的提供方路由名。需要添加路由而又不重写该字典的配置层，改为写一个[提供方条目](#add-a-route-from-another-composition-layer)。
 

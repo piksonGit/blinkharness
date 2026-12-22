@@ -6,6 +6,11 @@
 
 [macOS（Apple 芯片，DMG）](https://harness.blinkwiseai.com/download/mac) · [Windows x64（便携 ZIP）](https://harness.blinkwiseai.com/download/windows) · [SHA-256 校验值](https://harness.blinkwiseai.com/SHA256SUMS.txt) · [GitHub 发布页](https://github.com/piksonGit/blinkharness/releases)
 
+> **新功能 · 图片与视频生成** — 支持 7 个图片模型和 6 个视频模型。 [查看模型列表与更新日志](https://github.com/piksonGit/blinkharness/releases/tag/v0.3.0-rc.1.20261222.2)
+>
+> - 7 个图片模型 — `gpt-image-2`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `gemini-nano-banana-3`, `muse-image-2.0`
+> - 6 个视频模型 — `seedance-2.6`, `seedance-2.6-flash`, `seedance-2.5-flash`, `kling-4.5-preview_k1`, `happywan-prime`, `muse-video-2.0`
+
 从源码构建 macOS 或 Windows AI 桌面助手。客户端通过 [API Router](https://apirouter.ai/) 提供注册、登录、模型调用和充值功能。仓库包含桌面客户端和本地运行环境，账号服务、支付处理和模型推理由远端服务提供。
 
 > **登录 API Router 后，请点击「连接模型」。** 打开「账号与余额」→「模型接入」→「连接模型」。看到「模型已同步」后，回到对话，在模型选择器中选择「New API」下的模型。仅登录或充值不会自动同步模型。

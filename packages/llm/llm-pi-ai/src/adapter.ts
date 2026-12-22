@@ -68,6 +68,8 @@ import type { ResolvedPiAiProviderProfile } from './config.ts'
 import { requestImageTarget, toPiContext } from './context.ts'
 import { resolveImageRequestBudget } from './image-policy.ts'
 import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
+import { isVideo } from './video.ts'
 import { draw, isDrawing } from './drawing.ts'
 import { toStreamChunks } from './stream.ts'
 import { bindThinkingToPrefix } from './prefix-binding.ts'
@@ -466,7 +468,10 @@ export class PiAiAdapter extends LlmAdapter {
     const profile = this.profileOf(snapshot, options.provider)
     const model = this.modelOf(snapshot, options.provider, options.model)
     if (isDrawing(options, model.baseUrl)) {
-      yield * draw(options, await this.config.resolveApiKey(options.provider, profile), profile.streamIdleTimeoutMs)
+      const mediaProfile = isVideo(options.model) && profile.apiKeyEnv
+        ? { ...profile, apiKeyEnv: credentialRef(profile.apiKeyEnv + '_VIDEO') }
+        : profile
+      yield * draw(options, await this.config.resolveApiKey(options.provider, mediaProfile), profile.streamIdleTimeoutMs)
       return
     }
     const updates = conversationUpdates(model)

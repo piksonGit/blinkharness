@@ -696,6 +696,9 @@ function MarkdownImage({ destination, alt, pathImages, streaming, inLink }: {
   const resolved = file === undefined ? undefined : fileImages?.resolve(file.path)
   const src = resolved === undefined ? imageSource(destination, pathImages, load) : freshImageUrl(resolved, load)
   if (src === undefined) return <span className={css.imageAlt}>{alt}</span>
+  if (!inLink && file && /[/\\]Blink-[a-zA-Z0-9_-]+\.mp4$/u.test(file.path)) {
+    return <video controls playsInline preload="metadata" className={css.image} src={src} aria-label={alt} />
+  }
   return <LoadedMarkdownImage key={src} src={src} alt={alt} destination={destination} preview={inLink ? undefined : fileImages} />
 }
 

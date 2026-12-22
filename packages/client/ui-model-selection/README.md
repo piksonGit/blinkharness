@@ -27,6 +27,8 @@ The Web GUI lets users switch the model and reasoning effort for an existing ses
 <a id="use-this-package"></a>
 ## Use this package
 
+Selecting an API Router image or video model shows generation options in the composer header above the prompt. Open References to edit links in a popover. Switching models resets the options. Enter one HTTPS reference URL per line. Custom options and URLs are stored with the prompt in the session and sent to API Router. Avoid private links.
+
 DeepSeek account and API-key routes appear as separate provider groups, each exposing the same configured model catalog.
 
 When no model is selected or the saved selection is absent from the catalog, the composer shows “Select model” in regular weight and hides the reasoning effort caption. Clicking it opens the model list directly; Escape and Shift+Tab close it. An empty catalog hides the model menu from display and the accessibility tree and displays “No models available.” in a status region.

@@ -9,6 +9,7 @@ import type { ComponentProps } from 'react'
 import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
 import { ModelSelect } from '../src/client/ModelSelect.tsx'
+import { MediaOptions, type PromptFormatter } from '../src/client/MediaOptions.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -1224,4 +1225,42 @@ it('dismisses contributed options with focus on the trigger before opening anoth
     expect(document.activeElement).toBe(trigger)
   })
   expect(screen.queryByRole('menu')).toBeNull()
+})
+
+it('scopes generation settings to a managed model and refuses invalid references', () => {
+  const model = (id: string) => state({ current: { provider: 'dsh-new-api', model: id } })
+  const directory = createSnapshotStore(state())
+  let format: PromptFormatter = () => undefined
+  const props = {
+    directory, t, input: { draft: 'sky', phase: 'plain' as const },
+    bind: (fn: PromptFormatter) => {
+      format = fn
+      return () => { format = () => undefined }
+    },
+  }
+  const view = render(<MediaOptions {...props} />)
+  expect(view.container.childElementCount).toBe(0)
+  act(() => { directory.set(model('muse-image-2.0')) })
+  expect(format('sky')).toBeUndefined()
+  fireEvent.change(screen.getByLabelText(zh['media.size']), { target: { value: '1536x1024' } })
+  expect(format('sky')).toEqual({ prompt: JSON.stringify({ size: '1536x1024', prompt: 'sky' }) })
+  act(() => { directory.set(model('seedance-2.6')) })
+  expect(format('sky')).toBeUndefined()
+  fireEvent.change(screen.getByLabelText(zh['media.duration']), { target: { value: '12' } })
+  fireEvent.change(screen.getByLabelText(zh['media.ratio']), { target: { value: '9:16' } })
+  fireEvent.change(screen.getByLabelText(zh['media.resolution']), { target: { value: '4k' } })
+  const images = screen.getByLabelText(/参考图片/u)
+  fireEvent.change(images, { target: { value: 'file:///bad' } })
+  expect(format('sky')).toEqual({ error: zh['media.invalid'] })
+  fireEvent.change(images, { target: { value: 'https://example.com/scene.jpg' } })
+  expect(format('sky')).toEqual({ prompt: JSON.stringify({
+    prompt: 'sky', duration: 12, resolution: '4k', ratio: '9:16', referenceImages: ['https://example.com/scene.jpg'],
+  }) })
+  act(() => { directory.set(model('kling-4.5-preview_k1')) })
+  expect(screen.queryByLabelText(/参考视频/u)).toBeNull()
+  expect(format('sky')).toBeUndefined()
+  view.rerender(<MediaOptions {...props} input={{ draft: '{"prompt":"sky"}', phase: 'plain' }} />)
+  expect(screen.getByText(zh['media.json'])).toBeTruthy()
+  act(() => { directory.set(state()) })
+  expect(view.container.childElementCount).toBe(0)
 })
