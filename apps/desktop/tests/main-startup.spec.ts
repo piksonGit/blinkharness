@@ -1173,6 +1173,7 @@ describe('desktop main startup', () => {
 
   it.each([0, 1])('opens only the confirmed website notice for response %i', async (response) => {
     harness.websiteUpdates = true
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 })))
     await readyForUpdate()
     harness.openExternal.mockClear()
     harness.dialog.showMessageBox.mockResolvedValue({ response })

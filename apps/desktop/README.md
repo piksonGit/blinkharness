@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-BlinkHarness launch analytics are off by default. With consent, each launch sends the OS, app version and a random installation ID through the BlinkHarness website to Google Analytics. Turning analytics off in the app menu clears the local ID and stops future reports without affecting model access or update checks.
+BlinkHarness launch analytics are off by default. With consent, each launch sends the OS, app version and a random installation ID through the BlinkHarness website to Google Analytics. Turning analytics off in the app menu clears the local ID and stops future reports without affecting model access or update checks. With fresh consent, the desktop also reports foreground interaction to BlinkHarness via Cloudflare at most every two minutes. This includes the same random ID, OS and version and excludes input content. Earlier opt-outs stay off.
 
 Desktop runs the Harness workspace in a native application. This reference covers application behavior, development and integration; the packaging, Windows signing and publication guides own build and release operations.
 

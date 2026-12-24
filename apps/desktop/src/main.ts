@@ -1328,8 +1328,8 @@ async function main(): Promise<void> {
           type: 'info', title: 'BlinkHarness',
           message: cn ? '隐私声明与使用统计' : 'Privacy and usage analytics',
           detail: cn
-            ? '同意后，BlinkHarness 每次启动时会通过官网向 Google Analytics 发送启动事件、操作系统、版本和随机安装标识。不会发送账号、对话、文件或密钥。拒绝不影响使用。可随时在应用菜单的“隐私与统计”中关闭。'
-            : 'If you agree, BlinkHarness sends a launch event, OS, version and random installation ID to Google Analytics through our website on each launch. No account details, chats, files or keys are included. You can continue without analytics or turn it off in the app menu.',
+            ? '同意后，启动时会通过官网向 Google Analytics 和 BlinkHarness 发送随机安装标识、系统和版本。在主窗口操作时，最多每两分钟向 BlinkHarness 的 Cloudflare 后台发送一次活跃信号，用于统计活跃和留存。不发送输入内容、账号、对话、文件或密钥。拒绝不影响使用，可随时在应用菜单中关闭。'
+            : 'With consent, BlinkHarness and Google Analytics receive a random installation ID, OS and version at launch. During interaction with the main window, BlinkHarness also receives an activity signal via Cloudflare at most every two minutes to measure activity and retention. No input content, account details, chats, files or keys are sent. You can decline or turn this off in the app menu.',
           buttons: cn ? ['同意并开启统计', '不启用统计', '隐私声明', '用户协议']
             : ['Agree and enable analytics', 'Keep analytics off', 'Privacy notice', 'Terms of use'],
           defaultId: 1, cancelId: 1, noLink: true,
@@ -1490,6 +1490,19 @@ async function main(): Promise<void> {
   const createMainWindow = (): BrowserWindow => {
     const window = createWindow(appPreload, false, true)
     mainWindow = window
+    if (launchAnalytics) {
+      const active = (): void => {
+        if (launchAnalytics.enabled && !quitting && window.isFocused() && window.isVisible()) {
+          void launchAnalytics.activity(app.getVersion(), process.platform)
+        }
+      }
+      window.webContents.on('before-input-event', (_event, input) => {
+        if (input.type === 'keyDown' && !input.isAutoRepeat) active()
+      })
+      window.webContents.on('before-mouse-event', (_event, input) => {
+        if (input.type === 'mouseDown' || input.type === 'mouseWheel') active()
+      })
+    }
     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
     shortcuts.attach(window)
     window.on('focus', automaticCheck)
