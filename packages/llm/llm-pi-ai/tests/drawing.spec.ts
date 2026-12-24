@@ -50,6 +50,36 @@ it('sends just the last prompt and renders the image with an original link', asy
   `)
 })
 
+it.each([
+  ['gpt-image-2.5-flare', 'https://apimodel.aihubkit.com/v1/images/tasks/img_test-123/content?index=1'],
+  ['gpt-image-2.6-flare', 'https://new-cdn.example.net/output.png?key=a%2Fb&index=1'],
+  ['gemini-nano-banana-3', 'https://images.example.org:8443/result.jpg'],
+  ['muse-image-2.0', 'https://storage.example.com/image'],
+])('renders provider-independent HTTPS output for %s', async (model, url) => {
+  const post = vi.fn(async () => Response.json({ data: [{ url }] }))
+  vi.stubGlobal('fetch', post)
+  const assembler = new BlockAssembler()
+  for await (const chunk of draw({ ...request, model }, 'test', 5000)) assembler.push(chunk)
+  expect(assembler.message({ provider: request.provider, model }).content).toEqual([
+    { type: 'text', text: `![${model}](<${url}>)\n\n[打开原图并另存](<${url}>)` },
+  ])
+  expect(post).toHaveBeenCalledTimes(1)
+})
+
+it.each([
+  'https://user@host.example/image',
+  'https://user:password@host.example/image',
+  'http://host.example/image',
+  'javascript:alert(1)',
+  'file:///tmp/image.png',
+  '/relative/path',
+])('rejects untrusted image responses without retrying %s', async (url) => {
+  const post = vi.fn(async () => Response.json({ data: [{ url }] }))
+  vi.stubGlobal('fetch', post)
+  await expect(collect(draw(request, 'test', 5000))).rejects.toThrow('无法读取或验证图片链接')
+  expect(post).toHaveBeenCalledTimes(1)
+})
+
 const injected = [
   createUserMessage({ source: { kind: 'model-selection', form: 'notice', summary: 'seedance → muse' }, content: [{ type: 'text', text: 'model changed' }] }),
   createUserMessage({ source: { kind: 'runtime-context', form: 'snapshot', sections: [] }, content: [{ type: 'text', text: 'private workspace' }] }),
@@ -81,7 +111,7 @@ it('never reuses an older prompt for a continuation, blank turn or title', async
 
 it.each([
   () => new Response(null, { status: 503 }),
-  () => Response.json({ data: [{ url: 'https://getapib.org.example.org/x' }] }),
+  () => Response.json({ data: [{ url: 'data:text/plain,invalid' }] }),
   () => { throw new TypeError('connection lost') },
 ])('stops after a single failed submission', async (reply) => {
   const post = vi.fn(reply)

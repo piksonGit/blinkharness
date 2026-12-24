@@ -40,12 +40,13 @@ function imageRequest(text: string) {
   }
 }
 
-function imageUrl(value: unknown, model: string): string {
+/** Accept credential-free HTTPS image links across providers and CDNs. */
+function imageUrl(value: unknown): string {
   if (value && typeof value === 'object' && 'data' in value && Array.isArray(value.data)) {
     const entry: unknown = value.data[0]
     if (entry && typeof entry === 'object' && 'url' in entry && typeof entry.url === 'string') {
       const url = new URL(entry.url)
-      if ((url.origin === 'https://getapib.org' || (model === 'muse-image-2.0' && (url.hostname.endsWith('.volces.com') || url.hostname === 'apimodel.aihubkit.com'))) && !url.username && !url.password && url.protocol === 'https:') {
+      if (url.protocol === 'https:' && !url.username && !url.password) {
         return url.href
       }
     }
@@ -82,12 +83,12 @@ export async function * draw(
   const image = imageRequest(prompt)
   const zh = /\p{Script=Han}/u.test(prompt)
   const signal = AbortSignal.timeout(timeoutMs)
-  let url: string
+  let response: Response
   let status = ''
   yield { type: 'block-start', index: 0, blockType: 'text' }
   try {
     options.signal?.throwIfAborted()
-    const response = await fetch('https://apirouter.ai/v1/images/generations', {
+    response = await fetch('https://apirouter.ai/v1/images/generations', {
       method: 'POST',
       redirect: 'error',
       signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal,
@@ -99,13 +100,22 @@ export async function * draw(
       await response.body?.cancel()
       throw new LlmError('Image request failed', 'INVALID_REQUEST')
     }
-    url = imageUrl(await response.json(), options.model)
   } catch (error) {
     if (options.signal?.aborted) throw new LlmError('Image request aborted', 'ABORTED', { cause: error })
     const detail = zh
       ? '未收到可用图片，未自动重试。请先在 API Router 核对用量，再决定是否重新生成。'
       : 'No usable image received. No automatic retry. Check API Router usage before submitting again.'
     throw new LlmError(status + detail, 'INVALID_REQUEST')
+  }
+  let url: string
+  try {
+    url = imageUrl(await response.json())
+  } catch (cause) {
+    if (options.signal?.aborted) throw new LlmError('Image request aborted', 'ABORTED', { cause })
+    const detail = zh
+      ? 'API Router 已响应，但无法读取或验证图片链接。未自动重试，请先查看任务记录，避免重复扣费。'
+      : 'API Router responded, but the image link could not be read or verified. No automatic retry. Check task history before resubmitting.'
+    throw new LlmError(detail, 'INVALID_REQUEST')
   }
   const label = zh ? '打开原图并另存' : 'Open original to save'
   const text = `![${options.model}](<${url}>)\n\n[${label}](<${url}>)`

@@ -31,6 +31,8 @@ Select Muse Image 2.0 for text-to-image generation. Connect models syncs the ava
 
 Image requests default to one 1024×1024 image. The composer can also request 1536×1024 or 1024×1536, subject to upstream model support. Video controls set duration, resolution, aspect ratio and reference URLs. Explicit video JSON takes precedence.
 
+Image links may use any HTTPS host. Embedded credentials are rejected. Failed validation never triggers a paid retry.
+
 Select a video model and enter text for a four-second landscape video. To change settings, send JSON such as `{"prompt":"Sea at dawn","duration":4,"resolution":"720p","ratio":"9:16"}`. The optional `referenceImages` and `referenceVideos` arrays accept HTTPS URLs subject to model limits. Completed videos are saved to Downloads in your home directory. Large files may exceed the chat preview limit. Stopping the wait does not revoke a paid submission.
 
 Mount this plugin when a composition routes model requests through pi-ai's provider catalogs or through gateways that pi-ai's installed catalog does not describe. The `providers` dictionary configures the routes of the row itself: each key is the provider route name a request selects with `GenerateOptions.provider`. A composition layer that adds a route without restating that dictionary writes a [provider row](#add-a-route-from-another-composition-layer) instead.
